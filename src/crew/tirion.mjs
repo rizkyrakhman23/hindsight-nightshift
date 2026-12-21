@@ -32,14 +32,18 @@ function parseResult(stdout, exitCode) {
     }
   }
   if (!parsed) return { ...EMPTY_RESULT, error: 'no result json', exitCode };
+  // Real `tirion --format result-json` shape: outcome.status, session_id, model_steps, tools.calls, usage.session.*.
+  // A flat shape (status, sessionId, ...) is accepted too.
+  const status = parsed.outcome?.status ?? parsed.status ?? null;
+  const pick = (...values) => values.find((value) => value !== undefined) ?? null;
   return {
-    ok: parsed.status === 'completed',
-    status: parsed.status ?? null,
-    sessionId: parsed.sessionId ?? null,
-    modelSteps: parsed.modelSteps ?? null,
-    toolCalls: parsed.toolCalls ?? null,
-    inputTokens: parsed.inputTokens ?? null,
-    outputTokens: parsed.outputTokens ?? null,
+    ok: status === 'completed',
+    status,
+    sessionId: pick(parsed.session_id, parsed.sessionId),
+    modelSteps: pick(parsed.model_steps, parsed.modelSteps),
+    toolCalls: pick(parsed.tools?.calls, parsed.toolCalls),
+    inputTokens: pick(parsed.usage?.session?.input_tokens, parsed.inputTokens),
+    outputTokens: pick(parsed.usage?.session?.output_tokens, parsed.outputTokens),
     error: parsed.error ?? null,
     exitCode,
   };

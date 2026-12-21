@@ -60,6 +60,18 @@ test('runTirion parses the last stdout line as the result json', async () => {
   assert.equal(calls[0].options.cwd, 'C:/repo');
 });
 
+test('runTirion parses the real nested result-json shape', async () => {
+  const line = '{"outcome":{"status":"completed"},"session_id":"sess-9","model_steps":25,"tools":{"calls":29},"usage":{"session":{"input_tokens":776500,"output_tokens":25758}},"error":null}';
+  const { spawn } = fakeSpawn({ stdoutLines: [line], exitCode: 0 });
+  const result = await runTirion({ prompt: 'p', cwd: '.', model: 'm', spawn });
+  assert.equal(result.ok, true);
+  assert.equal(result.sessionId, 'sess-9');
+  assert.equal(result.modelSteps, 25);
+  assert.equal(result.toolCalls, 29);
+  assert.equal(result.inputTokens, 776500);
+  assert.equal(result.outputTokens, 25758);
+});
+
 test('runTirion reports a failed status', async () => {
   const { spawn } = fakeSpawn({ stdoutLines: ['{"status":"failed","error":"model exploded"}'], exitCode: 1 });
   const result = await runTirion({ prompt: 'p', cwd: '.', model: 'm', spawn });
