@@ -14,9 +14,9 @@
  * The bank charge is idempotent (checks existing effect for orderId) to satisfy "bank exactly once at every point".
  * The courier booking is not deduped here → at-least-once case for the matrix explainer.
  */
-import { existsSync, readFileSync, renameSync, writeFileSync, appendFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { AgentWorkflowRunner, OmegaRuntime, ProviderRegistry, ToolRegistry, agentStep, defineWorkflow, inputStep, outputStep, tool, toolStep } from '@future-agi/omega-core';
+import { AgentWorkflowRunner, FileOmegaDurableTaskJournalStore, OmegaRuntime, ProviderRegistry, ToolRegistry, agentStep, defineWorkflow, inputStep, outputStep, tool, toolStep } from '@future-agi/omega-core';
 import { scriptedModel } from '@future-agi/omega-core/testing';
 
 const ORDER = { orderId: '7001', customer: 'Ada', sku: 'espresso-machine', quantity: 1, amountUsd: 249, address: '12 Harbour Road' };
@@ -108,7 +108,18 @@ export default {
     const tools = new ToolRegistry();
     for (const def of [checkStock, chargeCard, bookCourier]) tools.register(def);
     const runtime = new OmegaRuntime({ tools, providers: new ProviderRegistry().register(model) });
-    const runner = new AgentWorkflowRunner({ runtime, agents: [writerSpec], onEvent, journal: false });
+
+    // Opt into Omega's durable tool journal when OMEGA_TOOL_JOURNAL_DIR names a directory, so a killed
+    // run's journaled tool calls can be replayed by the resume instead of being repeated. The fixed runId
+    // is the same in the killed and the resume run so the resume finds the journal entries.
+    const journalDir = process.env.OMEGA_TOOL_JOURNAL_DIR;
+    let journal = false;
+    if (typeof journalDir === 'string' && journalDir !== '') {
+      mkdirSync(journalDir, { recursive: true });
+      journal = { store: new FileOmegaDurableTaskJournalStore(join(journalDir, 'journal.json')), runId: 'chaos-orders' };
+    }
+
+    const runner = new AgentWorkflowRunner({ runtime, agents: [writerSpec], onEvent, journal });
 
     const workflow = defineWorkflow({
       id: 'order-fulfilment',

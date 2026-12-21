@@ -6,8 +6,10 @@
  * for it to die, then spawns a resume child (no kill) until it finishes. Records per-point results and
  * returns a durability matrix.
  *
- * Options: `only` (array of point names) restricts the sweep to those points; `onPoint(result)` is
- * called after every point so a CLI can print progress.
+ * Options: `only` (array of point names) restricts the sweep to those points; `onPoint(result, index, total)` is
+ * called after every point so a CLI can print progress; `journal` (boolean, default false) turns on Omega's durable
+ * tool journal: every child process (baseline, killed run and resume run) gets `OMEGA_TOOL_JOURNAL_DIR` pointing at
+ * `<dir>/tool-journal`, so a resume can replay journaled tool calls instead of repeating them.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
@@ -23,6 +25,12 @@ function tempDir(prefix) {
   const dir = join(tmpdir(), `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   mkdirSync(dir, { recursive: true });
   return dir;
+}
+
+function journalEnvFor(dir) {
+  const journalDir = join(dir, 'tool-journal');
+  mkdirSync(journalDir, { recursive: true });
+  return { OMEGA_TOOL_JOURNAL_DIR: journalDir };
 }
 
 function readEffects(dir) {
@@ -59,7 +67,7 @@ async function runChild(scenarioPath, dir, mode, resume = false, env = {}) {
   });
 }
 
-export async function sweep({ scenarioPath, workRoot, only, onPoint }) {
+export async function sweep({ scenarioPath, workRoot, only, onPoint, journal = false }) {
   const scenarioModule = await import(pathToFileURL(resolve(scenarioPath)).href);
   const scenario = scenarioModule.default;
   if (!scenario || !scenario.nodes || !scenario.expectedEffects) {
@@ -69,7 +77,7 @@ export async function sweep({ scenarioPath, workRoot, only, onPoint }) {
   // Baseline run to learn N and baseline effects. N is the number of checkpoints the child saved,
   // recorded one line per checkpoint in checkpoints.jsonl.
   const baselineDir = tempDir('chaos-baseline');
-  await runChild(scenarioPath, baselineDir, 'run');
+  await runChild(scenarioPath, baselineDir, 'run', false, journal ? journalEnvFor(baselineDir) : {});
   const N = countCheckpoints(baselineDir);
   const baselineEffects = countBySystem(readEffects(baselineDir));
 
@@ -88,8 +96,9 @@ export async function sweep({ scenarioPath, workRoot, only, onPoint }) {
 
   for (const point of limited) {
     const dir = tempDir('chaos-point');
+    const pointEnv = journal ? journalEnvFor(dir) : {};
     // Spawn killed child.
-    const killRes = await runChild(scenarioPath, dir, 'run', false, { CHAOS_KILL: point });
+    const killRes = await runChild(scenarioPath, dir, 'run', false, { CHAOS_KILL: point, ...pointEnv });
     const resultFile = join(dir, 'result.json');
     // Killed means the child did not exit cleanly and never wrote a result (Windows reports SIGKILL
     // with signal=null, so the signal cannot be trusted).
@@ -108,8 +117,8 @@ export async function sweep({ scenarioPath, workRoot, only, onPoint }) {
     // Remove any stale result.json so the status below comes from the resume child.
     rmSync(resultFile, { force: true });
 
-    // Spawn resume child (no kill).
-    const resumeRes = await runChild(scenarioPath, dir, 'run', true);
+    // Spawn resume child (no kill); same journal directory as the killed run so it can replay the journal.
+    const resumeRes = await runChild(scenarioPath, dir, 'run', true, pointEnv);
     let resumedStatus = 'error';
     let resumedSteps = [];
     if (existsSync(resultFile)) {
@@ -151,7 +160,7 @@ export async function sweep({ scenarioPath, workRoot, only, onPoint }) {
       verdict,
     };
     results.push(entry);
-    if (onPoint) onPoint(entry);
+    if (onPoint) onPoint(entry, results.length, limited.length);
 
     // Cleanup temp dir.
     try { rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
@@ -163,6 +172,7 @@ export async function sweep({ scenarioPath, workRoot, only, onPoint }) {
   return {
     scenario: scenario.id,
     generatedAt: new Date().toISOString(),
+    journal: Boolean(journal),
     points: results,
     summary: { total: results.length, exactlyOnce, atLeastOnce, failed },
   };

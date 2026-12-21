@@ -2,32 +2,89 @@ import process from 'node:process';
 import { Ledger } from './ledger.mjs';
 import { builtinChecks, verifyLedger } from './verify.mjs';
 import { sweep } from './chaos/sweep.mjs';
-import { renderMatrix } from './chaos/matrix.mjs';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { renderMatrix, renderComparison } from './chaos/matrix.mjs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+const USAGE = [
+  'usage: node src/cli.mjs verify <ledger.jsonl> [--repo <dir>] [--json]',
+  '       node src/cli.mjs chaos [scenarioPath] [--out <dir>] [--journal] [--only a,b,c]',
+  '       node src/cli.mjs compare <off.json> <on.json> [--out <file>]',
+].join('\n');
+
 async function main() {
-  const [, , command, arg1, ...rest] = process.argv;
+  const [, , command, ...argv] = process.argv;
   if (command === 'chaos') {
-    const scenarioPath = arg1 || 'src/chaos/scenarios/orders.mjs';
+    // Options parse in any order: one positional scenario path plus flags.
+    let scenarioPath = null;
     let outDir = '.';
-    for (let i = 0; i < rest.length; i += 1) {
-      if (rest[i] === '--out') outDir = rest[++i];
-      else throw new Error(`unknown option: ${rest[i]}`);
+    let journal = false;
+    let only = null;
+    for (let i = 0; i < argv.length; i += 1) {
+      const arg = argv[i];
+      if (arg === '--out') {
+        outDir = argv[++i];
+        if (outDir === undefined) throw new Error('--out requires a directory');
+      } else if (arg === '--journal') {
+        journal = true;
+      } else if (arg === '--only') {
+        const value = argv[++i];
+        if (value === undefined) throw new Error('--only requires a comma-separated list of kill points');
+        only = value.split(',').map((p) => p.trim()).filter(Boolean);
+      } else if (arg.startsWith('--')) {
+        throw new Error(`unknown option: ${arg}`);
+      } else if (scenarioPath === null) {
+        scenarioPath = arg;
+      } else {
+        throw new Error(`unexpected argument: ${arg}`);
+      }
     }
-    const result = await sweep({ scenarioPath: resolve(scenarioPath), workRoot: outDir, maxKills: Infinity });
+    const result = await sweep({
+      scenarioPath: resolve(scenarioPath || 'src/chaos/scenarios/orders.mjs'),
+      workRoot: outDir,
+      only,
+      journal,
+      onPoint: (entry, index, total) => console.log(`[${index}/${total}] ${entry.point} ${entry.verdict}`),
+    });
     mkdirSync(outDir, { recursive: true });
-    writeFileSync(join(outDir, 'chaos-result.json'), JSON.stringify(result, null, 2));
-    writeFileSync(join(outDir, 'chaos-matrix.md'), renderMatrix(result));
+    const suffix = journal ? '-journal' : '';
+    writeFileSync(join(outDir, `chaos-result${suffix}.json`), JSON.stringify(result, null, 2));
+    writeFileSync(join(outDir, `chaos-matrix${suffix}.md`), renderMatrix(result));
     const { total, exactlyOnce, atLeastOnce, failed } = result.summary;
-    console.log(`chaos sweep: ${total} points — ${exactlyOnce} exactly-once, ${atLeastOnce} at-least-once, ${failed} failed`);
+    console.log(`chaos sweep (journal ${journal ? 'on' : 'off'}): ${total} points - ${exactlyOnce} exactly-once, ${atLeastOnce} at-least-once, ${failed} failed`);
     process.exitCode = failed > 0 ? 1 : 0;
     return;
   }
-  if (command !== 'verify' || !arg1) {
-    throw new Error('usage: node src/cli.mjs verify <ledger.jsonl> [--repo <dir>] [--json]\n       node src/cli.mjs chaos [scenarioPath] [--out <dir>]');
+  if (command === 'compare') {
+    const files = [];
+    let outFile = null;
+    for (let i = 0; i < argv.length; i += 1) {
+      const arg = argv[i];
+      if (arg === '--out') {
+        outFile = argv[++i];
+        if (outFile === undefined) throw new Error('--out requires a file path');
+      } else if (arg.startsWith('--')) {
+        throw new Error(`unknown option: ${arg}`);
+      } else {
+        files.push(arg);
+      }
+    }
+    if (files.length !== 2) throw new Error(USAGE);
+    const off = JSON.parse(readFileSync(files[0], 'utf8'));
+    const on = JSON.parse(readFileSync(files[1], 'utf8'));
+    const md = renderComparison(off, on);
+    if (outFile !== null) {
+      writeFileSync(outFile, `${md}\n`);
+      console.log(`wrote ${outFile}`);
+    } else {
+      console.log(md);
+    }
+    return;
   }
-  const ledgerPath = arg1;
+  if (command !== 'verify' || !argv[0]) {
+    throw new Error(USAGE);
+  }
+  const [ledgerPath, ...rest] = argv;
 
   let repoDir = process.cwd();
   let json = false;

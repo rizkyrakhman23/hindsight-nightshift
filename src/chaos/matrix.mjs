@@ -5,6 +5,8 @@ export function renderMatrix(result) {
   const lines = [];
   lines.push(`# Chaos Sweep Matrix: ${result.scenario}`);
   lines.push('');
+  lines.push(`Tool journal: ${result.journal ? 'on' : 'off'}`);
+  lines.push('');
   lines.push(`Generated: ${result.generatedAt}`);
   lines.push('');
   lines.push('| point | killed | resumed status | duplicate effects | re-ran completed nodes | verdict |');
@@ -25,5 +27,40 @@ export function renderMatrix(result) {
   lines.push('A point is **failed** when the resume did not finish with status `succeeded`.');
   lines.push('');
   lines.push('For an in-flight tool without a server-side idempotency key, the workflow is at-least-once: the kill leaves the effect written but the node not checkpointed as completed, so resume re-runs it and the effect repeats. Tools whose effects are idempotent (like the bank charge keyed by orderId) show exactly-once even when re-run.');
+  return lines.join('\n');
+}
+
+/**
+ * Compare two sweep results for the same scenario, journal off vs on, one row per kill point (same order).
+ * The last cell says what the journal did to that point: `fixed` (worse before, exactlyOnce now), `worse`
+ * (lower rank now), or `same`. Ends with a one-line summary of the at-least-once points it fixed.
+ */
+export function renderComparison(off, on) {
+  const rank = { exactlyOnce: 0, atLeastOnce: 1, failed: 2 };
+  const lines = [];
+  lines.push(`# Tool Journal Comparison: ${off.scenario}`);
+  lines.push('');
+  lines.push('| point | without journal | with journal | journal effect |');
+  lines.push('|-------|----------------|--------------|----------------|');
+  let atLeastOnceOff = 0;
+  let fixed = 0;
+  for (const p of off.points) {
+    const match = on.points.find((q) => q.point === p.point);
+    const onVerdict = match ? match.verdict : 'missing';
+    if (p.verdict === 'atLeastOnce') atLeastOnceOff += 1;
+    let effect = 'same';
+    if (rank[onVerdict] !== undefined && rank[p.verdict] !== undefined) {
+      if (rank[onVerdict] === 0 && rank[p.verdict] > 0) {
+        effect = 'fixed';
+        if (p.verdict === 'atLeastOnce') fixed += 1;
+      } else if (rank[onVerdict] > rank[p.verdict]) {
+        effect = 'worse';
+      }
+    }
+    lines.push(`| ${p.point} | ${p.verdict} | ${onVerdict} | ${effect} |`);
+  }
+  lines.push('');
+  lines.push(`journal fixed ${fixed} of ${atLeastOnceOff} at-least-once points`);
+  lines.push('');
   return lines.join('\n');
 }
