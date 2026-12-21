@@ -74,10 +74,11 @@ makes its own steps safe to repeat. Full tables: [`runs/chaos-orders`](runs/chao
 |---|---|---|
 | Trials 1 and 2 | 1 job each | Nothing merged. They exposed an unwired timeout, a diff against a stale branch, and a SonarQube endpoint that ignores the pull request number |
 | Trial 3 | 1 job | First full pass: [rbush #2](https://github.com/rizkyrakhman23/rbush/pull/2) |
-| Night 1 | 34 minutes | 2 merged, 2 rejected, then died with the desktop app that had launched it. **Not a valid 6-hour run** |
+| Night 1 | 34 minutes | 2 merged, 2 rejected, then every process stopped at once. **Not a valid 6-hour run** |
 
-Night 1 also threw away a good test: Tirion had committed it itself, and the crew read the clean tree as "no change". Both causes
-are fixed. The crew now runs from Windows Task Scheduler, outside any app. The full-length run will be added here when it is done.
+Night 1 also threw away a good test: Tirion had committed it itself, and the crew read the clean tree as "no change". That is
+fixed. The stop came around the time we switched accounts in the desktop app that had launched the crew. We have not proven that was
+the cause, but an overnight crew should not depend on an open app, so it now runs from Windows Task Scheduler. The full-length run will be added here when it is done.
 
 ## Run it
 
