@@ -1,0 +1,266 @@
+/**
+ * Spec 05c: one mutant job as plain steps.
+ *
+ * Every outside effect comes from the `deps` argument; each step is
+ * `async (deps, ctx, job, prior) => result` where every result carries `ok`
+ * (boolean) and, on failure, `reason` (string). A step whose needed earlier
+ * result is not ok returns `{ ok: false, reason: "skipped" }` without doing
+ * anything.
+ */
+
+export const STEP_ORDER = ["prepare", "fix", "check", "publish", "gate", "decide"];
+
+/** Lowercase, runs of non [a-z0-9] -> "-", trimmed of "-", cut to 60 chars. */
+export function slugOf(key) {
+  return String(key ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+/, "")
+    .replace(/-+$/, "")
+    .slice(0, 60);
+}
+
+/**
+ * Prompt for the mutant-killing test authoring step. States that the tests
+ * currently pass although line `job.line` of `job.file` is changed from
+ * `job.original` to `job.replacement`, includes `job.context`, and asks for a
+ * test under `test/` that FAILS on the change and PASSES on the original code.
+ */
+export function buildMutantPrompt(job, testCommand) {
+  const cmd = Array.isArray(testCommand) ? testCommand.join(" ") : String(testCommand ?? "");
+  const context = job.context == null ? "" : `\nContext (surrounding code):\n${job.context}\n`;
+  return [
+    `The tests currently pass although line ${job.line} of ${job.file} is changed`,
+    `from \`${job.original}\` to \`${job.replacement}\`.`,
+    context,
+    `Write or extend a test under \`test/\` that FAILS when that change is applied`,
+    `and PASSES on the original code.`,
+    ``,
+    `Rules:`,
+    `- do not touch anything outside \`test/\`;`,
+    `- no \`.skip\`, \`.only\`, TODO, eslint-disable, istanbul/c8 ignore comments.`,
+    `- run \`${cmd}\` and make sure it fails with the mutation in place.`,
+    `- when finished, print \`JOB DONE\`.`,
+  ].join("\n");
+}
+
+/** Every step whose needed earlier result must be ok. */
+const REQUIRES = {
+  prepare: [],
+  fix: ["prepare"],
+  check: ["fix"],
+  publish: ["check"],
+  gate: ["publish"],
+  decide: ["prepare", "fix", "check", "publish", "gate"],
+};
+
+function skipped(prior, name) {
+  const needed = REQUIRES[name] ?? [];
+  const missing = needed.some((dep) => !(prior?.[dep]?.ok === true));
+  return missing ? { ok: false, reason: "skipped" } : null;
+}
+
+export async function prepareStep(deps, ctx) {
+  await deps.git.pruneWorktrees();
+  try {
+    await deps.git.removeWorktree(ctx.worktreeDir);
+  } catch {
+    // ignored
+  }
+  try {
+    await deps.git.deleteBranch(ctx.branch, { remote: true });
+  } catch {
+    // ignored
+  }
+  await deps.git.fetch();
+  const res = await deps.git.addWorktree(ctx.branch, ctx.worktreeDir, `origin/${ctx.baseBranch}`);
+  if (!res || res.code !== 0) {
+    return { ok: false, reason: "worktree failed" };
+  }
+  return { ok: true };
+}
+
+export async function fixStep(deps, ctx, job, prior) {
+  const s = skipped(prior, "fix");
+  if (s) return s;
+  const prompt = buildMutantPrompt(job, ctx.testCommand);
+  const r = await deps.tirion.run({
+    prompt,
+    cwd: ctx.worktreeDir,
+    model: ctx.model,
+    timeoutSec: ctx.jobTimeoutSec,
+  });
+  return {
+    ok: Boolean(r.ok),
+    reason: r.ok ? undefined : "tirion " + (r.status ?? r.error),
+    tirion: {
+      sessionId: r.sessionId,
+      modelSteps: r.modelSteps,
+      toolCalls: r.toolCalls,
+      inputTokens: r.inputTokens,
+      outputTokens: r.outputTokens,
+    },
+  };
+}
+
+export async function checkStep(deps, ctx, job, prior) {
+  const s = skipped(prior, "check");
+  if (s) return s;
+  const stat = await deps.git.diffStat(ctx.worktreeDir, ctx.baseBranch);
+  const added = await deps.git.addedText(ctx.worktreeDir, ctx.baseBranch);
+  const guard = deps.mutation.guardTestDiff({
+    files: stat.files,
+    insertions: stat.insertions,
+    deletions: stat.deletions,
+    addedText: added,
+  });
+  if (!guard.ok) {
+    return { ok: false, reason: "guard: " + (guard.reasons ?? []).join("; ") };
+  }
+  const kill = await deps.mutation.verifyKill({
+    repoDir: ctx.worktreeDir,
+    file: job.file,
+    job,
+    testCommand: ctx.testCommand,
+    runs: 3,
+  });
+  if (!kill.ok) {
+    return { ok: false, reason: "replay: " + (kill.reason ?? "unknown") };
+  }
+  return {
+    ok: true,
+    mutantExitCode: kill.mutantExitCode,
+    mutantOutputSha256: kill.mutantOutputSha256,
+    baselineRuns: kill.baselineRuns,
+  };
+}
+
+export async function publishStep(deps, ctx, job, prior) {
+  const s = skipped(prior, "publish");
+  if (s) return s;
+  const sha = await deps.git.commitAll(ctx.worktreeDir, "test: kill mutant " + job.key);
+  if (sha == null) {
+    return { ok: false, reason: "no change" };
+  }
+  const pushed = await deps.git.push(ctx.worktreeDir, ctx.branch);
+  if (!pushed || pushed.code !== 0) {
+    return { ok: false, reason: "push failed" };
+  }
+  let number = null;
+  const found = await deps.git.findPullRequest(ctx.branch, ctx.ghRepo);
+  if (found && found.number != null) {
+    number = found.number;
+  } else {
+    const body = "Automated test to kill mutant `" + job.key + "`.";
+    number = await deps.git.openPullRequest({
+      branch: ctx.branch,
+      title: "test: kill mutant " + job.key,
+      body,
+      ghRepo: ctx.ghRepo,
+    });
+    if (number == null) {
+      return { ok: false, reason: "pr failed" };
+    }
+  }
+  return { ok: true, sha, number };
+}
+
+export async function gateStep(deps, ctx, job, prior) {
+  const s = skipped(prior, "gate");
+  if (s) return s;
+  const { sha, number } = prior.publish;
+  const ready = await deps.sonar.waitForCommit(ctx.projectKey, sha, {
+    pullRequest: number,
+    timeoutMs: ctx.sonarTimeoutMs,
+  });
+  if (!ready) {
+    return { ok: false, verdict: "needs-person", reason: "gate timeout" };
+  }
+  const gate = await deps.sonar.gate(ctx.projectKey, { pullRequest: number });
+  const status = gate?.status;
+  if (status !== "OK") {
+    return { ok: false, reason: "gate " + status, gateStatus: status };
+  }
+  return { ok: true, gateStatus: "OK" };
+}
+
+export async function decideStep(deps, ctx, job, prior) {
+  try {
+    return await decideInner(deps, ctx, job, prior);
+  } finally {
+    try {
+      await deps.git.removeWorktree(ctx.worktreeDir);
+    } catch {
+      // ignored
+    }
+  }
+}
+
+/** PR number from the publish result, else an existing PR on the branch (ignoring errors). */
+async function resolvePrNumber(deps, ctx, prior) {
+  if (prior.publish?.number != null) return prior.publish.number;
+  try {
+    const found = await deps.git.findPullRequest(ctx.branch, ctx.ghRepo);
+    return found?.number ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function decideInner(deps, ctx, job, prior) {
+  const results = STEP_ORDER.filter((n) => n !== "decide").map((n) => prior[n]);
+  const allOk = results.every((r) => r?.ok === true);
+  const firstFailure = results.find((r) => !r?.ok);
+  const prNumber = await resolvePrNumber(deps, ctx, prior);
+
+  if (allOk) {
+    const { sha, number } = prior.publish;
+    const res = await deps.git.mergePullRequest({ number, sha, ghRepo: ctx.ghRepo });
+    if (!res || res.code !== 0) {
+      return { ok: false, reason: "merge failed" };
+    }
+    return { ok: true, verdict: "merged" };
+  }
+
+  const reason = firstFailure?.reason ?? "unknown";
+  if (prNumber != null) {
+    await deps.git.closePullRequest({ number: prNumber, comment: reason, ghRepo: ctx.ghRepo });
+  }
+  const check = prior.check;
+  const verdict =
+    job.equivalentSuspect && check && check.ok === false
+      ? "needs-person"
+      : prior.gate?.verdict ?? "rejected";
+  return { ok: false, verdict, reason };
+}
+
+export const STEPS = {
+  prepare: prepareStep,
+  fix: fixStep,
+  check: checkStep,
+  publish: publishStep,
+  gate: gateStep,
+  decide: decideStep,
+};
+
+/**
+ * Runs the steps in order sequentially. A thrown error becomes
+ * `{ ok: false, reason: "exception: ..." }`. Returns
+ * `{ results, verdict, reason }` where verdict/reason come from `decide`.
+ */
+export async function runJobSteps(deps, ctx, job) {
+  const results = {};
+  for (const name of STEP_ORDER) {
+    try {
+      results[name] = await STEPS[name](deps, ctx, job, results);
+    } catch (err) {
+      results[name] = { ok: false, reason: "exception: " + (err?.message ?? String(err)) };
+    }
+  }
+  const decide = results.decide ?? {};
+  return {
+    results,
+    verdict: decide.verdict ?? (decide.ok === true ? "merged" : "rejected"),
+    reason: decide.reason,
+  };
+}
