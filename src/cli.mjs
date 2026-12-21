@@ -1,12 +1,33 @@
 import process from 'node:process';
 import { Ledger } from './ledger.mjs';
 import { builtinChecks, verifyLedger } from './verify.mjs';
+import { sweep } from './chaos/sweep.mjs';
+import { renderMatrix } from './chaos/matrix.mjs';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 async function main() {
-  const [, , command, ledgerPath, ...rest] = process.argv;
-  if (command !== 'verify' || !ledgerPath) {
-    throw new Error('usage: node src/cli.mjs verify <ledger.jsonl> [--repo <dir>] [--json]');
+  const [, , command, arg1, ...rest] = process.argv;
+  if (command === 'chaos') {
+    const scenarioPath = arg1 || 'src/chaos/scenarios/orders.mjs';
+    let outDir = '.';
+    for (let i = 0; i < rest.length; i += 1) {
+      if (rest[i] === '--out') outDir = rest[++i];
+      else throw new Error(`unknown option: ${rest[i]}`);
+    }
+    const result = await sweep({ scenarioPath: resolve(scenarioPath), workRoot: outDir, maxKills: Infinity });
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(join(outDir, 'chaos-result.json'), JSON.stringify(result, null, 2));
+    writeFileSync(join(outDir, 'chaos-matrix.md'), renderMatrix(result));
+    const { total, exactlyOnce, atLeastOnce, failed } = result.summary;
+    console.log(`chaos sweep: ${total} points — ${exactlyOnce} exactly-once, ${atLeastOnce} at-least-once, ${failed} failed`);
+    process.exitCode = failed > 0 ? 1 : 0;
+    return;
   }
+  if (command !== 'verify' || !arg1) {
+    throw new Error('usage: node src/cli.mjs verify <ledger.jsonl> [--repo <dir>] [--json]\n       node src/cli.mjs chaos [scenarioPath] [--out <dir>]');
+  }
+  const ledgerPath = arg1;
 
   let repoDir = process.cwd();
   let json = false;

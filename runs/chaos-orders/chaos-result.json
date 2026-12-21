@@ -1,0 +1,228 @@
+{
+  "scenario": "orders",
+  "generatedAt": "2026-12-21T07:10:05.410Z",
+  "points": [
+    {
+      "point": "checkpoint:1",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce"
+    },
+    {
+      "point": "checkpoint:2",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce"
+    },
+    {
+      "point": "checkpoint:3",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce"
+    },
+    {
+      "point": "checkpoint:4",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce"
+    },
+    {
+      "point": "checkpoint:5",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce"
+    },
+    {
+      "point": "checkpoint:6",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce"
+    },
+    {
+      "point": "checkpoint:7",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce"
+    },
+    {
+      "point": "before:check_stock",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce"
+    },
+    {
+      "point": "inside:check_stock",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 3,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {
+        "warehouse": 1
+      },
+      "reRanCompletedNodes": [],
+      "verdict": "atLeastOnce"
+    },
+    {
+      "point": "after:check_stock",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 3,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {
+        "warehouse": 1
+      },
+      "reRanCompletedNodes": [],
+      "verdict": "atLeastOnce"
+    },
+    {
+      "point": "before:charge_card",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce"
+    },
+    {
+      "point": "inside:charge_card",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce"
+    },
+    {
+      "point": "after:charge_card",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce"
+    },
+    {
+      "point": "before:book_courier",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce"
+    },
+    {
+      "point": "inside:book_courier",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 2
+      },
+      "duplicateEffects": {
+        "courier": 1
+      },
+      "reRanCompletedNodes": [],
+      "verdict": "atLeastOnce"
+    },
+    {
+      "point": "after:book_courier",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 2
+      },
+      "duplicateEffects": {
+        "courier": 1
+      },
+      "reRanCompletedNodes": [],
+      "verdict": "atLeastOnce"
+    }
+  ],
+  "summary": {
+    "total": 16,
+    "exactlyOnce": 12,
+    "atLeastOnce": 4,
+    "failed": 0
+  }
+}
