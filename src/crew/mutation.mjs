@@ -71,7 +71,9 @@ export function classifyEquivalentSuspect(job) {
   if (job === null || typeof job !== 'object') return null;
   const original = typeof job.original === 'string' ? job.original : '';
   if (EQUIV_MUTATORS.has(job.mutator)) {
-    const haystack = typeof job.context === 'string' && job.context.length > 0 ? job.context : original;
+    // Only the mutated line counts: the 7-line context also holds neighbours that say nothing about this mutant.
+    const marked = typeof job.context === 'string' ? job.context.split('\n').find((line) => line.startsWith('>')) : undefined;
+    const haystack = marked ?? original;
     const word = EQUIV_KEYWORDS.find((keyword) => haystack.includes(keyword));
     if (word) return `likely equivalent: ${job.mutator} inside ${word} code`;
   }

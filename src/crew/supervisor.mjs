@@ -38,7 +38,7 @@ export function supervise({ args, hours, runDir, entry, spawnFn = spawn, now = (
   })();
 }
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
+if (import.meta.url === `file:///${(process.argv[1] ?? "").replace(/\\/g, '/')}`) {
   const flags = parseArgs(process.argv.slice(2));
   const hours = Number(flags.hours ?? 6);
   const runDir = flags['run-dir'];
