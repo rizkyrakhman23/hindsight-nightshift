@@ -93,6 +93,7 @@ export async function sweep({ scenarioPath, workRoot, only, onPoint, journal = f
   let exactlyOnce = 0;
   let atLeastOnce = 0;
   let failed = 0;
+  let haltedSafe = 0;
 
   for (const point of limited) {
     const dir = tempDir('chaos-point');
@@ -121,11 +122,13 @@ export async function sweep({ scenarioPath, workRoot, only, onPoint, journal = f
     const resumeRes = await runChild(scenarioPath, dir, 'run', true, pointEnv);
     let resumedStatus = 'error';
     let resumedSteps = [];
+    let resumedError = null;
     if (existsSync(resultFile)) {
       try {
         const r = JSON.parse(readFileSync(resultFile, 'utf8'));
         resumedStatus = r.status;
         resumedSteps = r.steps || [];
+        resumedError = r.error ?? null;
       } catch { /* ignore */ }
     }
 
@@ -139,7 +142,15 @@ export async function sweep({ scenarioPath, workRoot, only, onPoint, journal = f
     const reRanCompletedNodes = completedBeforeKill.filter((id) => resumedSteps.includes(id));
 
     let verdict;
-    if (resumedStatus !== 'succeeded') {
+    if (
+      resumedStatus === 'failed' &&
+      Object.keys(duplicateEffects).length === 0 &&
+      typeof resumedError === 'string' &&
+      /indeterminate/i.test(resumedError)
+    ) {
+      verdict = 'haltedSafe';
+      haltedSafe += 1;
+    } else if (resumedStatus !== 'succeeded') {
       verdict = 'failed';
       failed += 1;
     } else if (Object.keys(duplicateEffects).length === 0 && reRanCompletedNodes.length === 0) {
@@ -158,6 +169,7 @@ export async function sweep({ scenarioPath, workRoot, only, onPoint, journal = f
       duplicateEffects,
       reRanCompletedNodes,
       verdict,
+      error: resumedError === null || resumedError === undefined ? null : String(resumedError).slice(0, 200),
     };
     results.push(entry);
     if (onPoint) onPoint(entry, results.length, limited.length);
@@ -174,6 +186,6 @@ export async function sweep({ scenarioPath, workRoot, only, onPoint, journal = f
     generatedAt: new Date().toISOString(),
     journal: Boolean(journal),
     points: results,
-    summary: { total: results.length, exactlyOnce, atLeastOnce, failed },
+    summary: { total: results.length, exactlyOnce, atLeastOnce, failed, haltedSafe },
   };
 }

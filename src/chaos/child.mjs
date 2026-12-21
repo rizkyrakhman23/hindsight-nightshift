@@ -105,6 +105,16 @@ async function main() {
 
   const ranHere = out.steps.filter((s) => !carried.has(s.nodeId)).map((s) => s.nodeId);
   const result = { status: out.status, steps: ranHere };
+  if (out.status !== 'succeeded') {
+    const failedStep = out.steps.find((s) => s.status === 'failed');
+    if (failedStep && typeof failedStep.error === 'string' && failedStep.error) {
+      result.error = failedStep.error;
+    } else if (out.error !== undefined && out.error !== null) {
+      result.error = String(out.error);
+    } else {
+      result.error = null;
+    }
+  }
   writeFileSync(join(dir, 'result.json'), JSON.stringify(result));
 }
 

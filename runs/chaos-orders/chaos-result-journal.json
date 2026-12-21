@@ -1,0 +1,237 @@
+{
+  "scenario": "orders",
+  "generatedAt": "2026-12-21T08:20:01.912Z",
+  "journal": true,
+  "points": [
+    {
+      "point": "checkpoint:1",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce",
+      "error": null
+    },
+    {
+      "point": "checkpoint:2",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce",
+      "error": null
+    },
+    {
+      "point": "checkpoint:3",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce",
+      "error": null
+    },
+    {
+      "point": "checkpoint:4",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce",
+      "error": null
+    },
+    {
+      "point": "checkpoint:5",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce",
+      "error": null
+    },
+    {
+      "point": "checkpoint:6",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce",
+      "error": null
+    },
+    {
+      "point": "checkpoint:7",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce",
+      "error": null
+    },
+    {
+      "point": "before:check_stock",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "exactlyOnce",
+      "error": null
+    },
+    {
+      "point": "inside:check_stock",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 3,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {
+        "warehouse": 1
+      },
+      "reRanCompletedNodes": [],
+      "verdict": "atLeastOnce",
+      "error": null
+    },
+    {
+      "point": "after:check_stock",
+      "killed": true,
+      "resumedStatus": "succeeded",
+      "effects": {
+        "warehouse": 3,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {
+        "warehouse": 1
+      },
+      "reRanCompletedNodes": [],
+      "verdict": "atLeastOnce",
+      "error": null
+    },
+    {
+      "point": "before:charge_card",
+      "killed": true,
+      "resumedStatus": "failed",
+      "effects": {
+        "warehouse": 2
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "haltedSafe",
+      "error": "Durable tool step tool-node-ed7e6d77cc166db9e32d03c72ce86f327fbc85e7f240ee171c1f4e12cb786a8a is started; its external effect is indeterminate, so Omega will not execute it again."
+    },
+    {
+      "point": "inside:charge_card",
+      "killed": true,
+      "resumedStatus": "failed",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "haltedSafe",
+      "error": "Durable tool step tool-node-adaabdcc407b5a15c066871f82c44ffb551aa70e934bc40acfe7ff824ea654c5 is started; its external effect is indeterminate, so Omega will not execute it again."
+    },
+    {
+      "point": "after:charge_card",
+      "killed": true,
+      "resumedStatus": "failed",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "haltedSafe",
+      "error": "Durable tool step tool-node-484d1f0e2ae59b1225e076e81fec25ef324f8c0711f9f4e231acc36bc899870b is started; its external effect is indeterminate, so Omega will not execute it again."
+    },
+    {
+      "point": "before:book_courier",
+      "killed": true,
+      "resumedStatus": "failed",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "haltedSafe",
+      "error": "Durable tool step tool-node-9584932f8495cc0556ae8a17c9f5b5eaa8ecf8533fd441fc0ab8a78f391242a0 is started; its external effect is indeterminate, so Omega will not execute it again."
+    },
+    {
+      "point": "inside:book_courier",
+      "killed": true,
+      "resumedStatus": "failed",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "haltedSafe",
+      "error": "Durable tool step tool-node-8db1024e1ae56c09efd251884f73c24288e395db3ecd5958b2cdf8bfa889a1ca is started; its external effect is indeterminate, so Omega will not execute it again."
+    },
+    {
+      "point": "after:book_courier",
+      "killed": true,
+      "resumedStatus": "failed",
+      "effects": {
+        "warehouse": 2,
+        "bank": 1,
+        "courier": 1
+      },
+      "duplicateEffects": {},
+      "reRanCompletedNodes": [],
+      "verdict": "haltedSafe",
+      "error": "Durable tool step tool-node-67adfebd41ce29f465d29ec1555a5b0fe0cf9b891610b57bc8eaef69c823987f is started; its external effect is indeterminate, so Omega will not execute it again."
+    }
+  ],
+  "summary": {
+    "total": 16,
+    "exactlyOnce": 8,
+    "atLeastOnce": 2,
+    "failed": 0,
+    "haltedSafe": 6
+  }
+}

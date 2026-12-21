@@ -50,8 +50,8 @@ async function main() {
     const suffix = journal ? '-journal' : '';
     writeFileSync(join(outDir, `chaos-result${suffix}.json`), JSON.stringify(result, null, 2));
     writeFileSync(join(outDir, `chaos-matrix${suffix}.md`), renderMatrix(result));
-    const { total, exactlyOnce, atLeastOnce, failed } = result.summary;
-    console.log(`chaos sweep (journal ${journal ? 'on' : 'off'}): ${total} points - ${exactlyOnce} exactly-once, ${atLeastOnce} at-least-once, ${failed} failed`);
+    const { total, exactlyOnce, atLeastOnce, failed, haltedSafe = 0 } = result.summary;
+    console.log(`chaos sweep (journal ${journal ? 'on' : 'off'}): ${total} points - ${exactlyOnce} exactly-once, ${atLeastOnce} at-least-once, ${failed} failed, ${haltedSafe} halted-safe`);
     process.exitCode = failed > 0 ? 1 : 0;
     return;
   }

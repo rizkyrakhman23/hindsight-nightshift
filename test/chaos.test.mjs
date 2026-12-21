@@ -83,7 +83,82 @@ test('renderComparison marks fixed, same and worse points and writes the summary
     '| inside:book_courier | atLeastOnce | atLeastOnce | same |',
   ], 'one row per kill point, same order, with fixed/same/worse cells');
   assert.ok(
-    md.includes('journal fixed 1 of 2 at-least-once points'),
-    `summary line should count at-least-once points fixed, got:\n${md}`,
+    md.includes('journal: 1 fixed, 0 traded for a safe halt, 0 new halts'),
+    `summary line should count fixed, traded and halts points, got:\n${md}`,
+  );
+});
+
+test('renderComparison labels halted-safe points traded and halts, keeps fixed and worse, and counts them', () => {
+  const mk = (journal, verdicts) => ({
+    scenario: 'orders',
+    generatedAt: '2026-01-01T00:00:00.000Z',
+    journal,
+    points: verdicts.map(([point, verdict]) => ({ point, verdict })),
+    summary: { total: verdicts.length, exactlyOnce: 0, atLeastOnce: 0, failed: 0, haltedSafe: 0 },
+  });
+  const off = mk(false, [
+    ['checkpoint:1', 'atLeastOnce'],       // traded: journal turns the duplicate risk into a safe stop
+    ['inside:check_stock', 'exactlyOnce'], // halts: journal adds a stop where there was no duplicate
+    ['before:book_courier', 'failed'],     // fixed: journal makes the failed resume succeed
+    ['after:charge_card', 'atLeastOnce'],  // worse: move to failed
+  ]);
+  const on = mk(true, [
+    ['checkpoint:1', 'haltedSafe'],
+    ['inside:check_stock', 'haltedSafe'],
+    ['before:book_courier', 'exactlyOnce'],
+    ['after:charge_card', 'failed'],
+  ]);
+  const md = renderComparison(off, on);
+  const rows = md.split('\n').filter((l) => l.startsWith('|') && !l.startsWith('| point') && !l.startsWith('|--'));
+  assert.deepEqual(rows, [
+    '| checkpoint:1 | atLeastOnce | haltedSafe | traded |',
+    '| inside:check_stock | exactlyOnce | haltedSafe | halts |',
+    '| before:book_courier | failed | exactlyOnce | fixed |',
+    '| after:charge_card | atLeastOnce | failed | worse |',
+  ], 'halted-safe points are traded/halts; fixed and worse keep their meanings');
+  assert.ok(
+    md.includes('journal: 1 fixed, 1 traded for a safe halt, 1 new halts'),
+    `summary line should count fixed, traded and halts, got:\n${md}`,
+  );
+});
+
+test('renderMatrix shows halted-safe verdicts, counts and explainer', () => {
+  const result = {
+    scenario: 'orders',
+    generatedAt: '2026-01-01T00:00:00.000Z',
+    journal: true,
+    points: [
+      {
+        point: 'checkpoint:2',
+        killed: true,
+        resumedStatus: 'failed',
+        effects: { warehouse: 2, bank: 1, courier: 1 },
+        duplicateEffects: {},
+        reRanCompletedNodes: [],
+        verdict: 'haltedSafe',
+        error: 'Durable tool step book_courier is started; its external effect is indeterminate, so Omega will not execute it again.',
+      },
+      {
+        point: 'inside:book_courier',
+        killed: true,
+        resumedStatus: 'succeeded',
+        effects: { warehouse: 2, bank: 1, courier: 1 },
+        duplicateEffects: {},
+        reRanCompletedNodes: [],
+        verdict: 'exactlyOnce',
+        error: null,
+      },
+    ],
+    summary: { total: 2, exactlyOnce: 1, atLeastOnce: 0, failed: 0, haltedSafe: 1 },
+  };
+  const md = renderMatrix(result);
+  assert.ok(
+    md.includes('| checkpoint:2 | ✓ | failed | — | — | haltedSafe |'),
+    `verdict column should show haltedSafe, got:\n${md}`,
+  );
+  assert.ok(md.includes('1 halted-safe'), `summary should count halted-safe points, got:\n${md}`);
+  assert.ok(
+    /haltedSafe[\s\S]*at-most-once[\s\S]*until an operator resolves the indeterminate step/.test(md),
+    `how-to-read should explain halted-safe, got:\n${md}`,
   );
 });
