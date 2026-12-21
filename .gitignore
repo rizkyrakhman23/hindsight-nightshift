@@ -1,0 +1,6 @@
+node_modules/
+.env
+runs/**/*.tmp
+.gh-login.log*
+.tirion-tmp/
+
