@@ -19,7 +19,7 @@
  */
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const [, , scenarioPathArg, dirArg, modeArg, resumeArg] = process.argv;
@@ -28,12 +28,13 @@ if (!scenarioPathArg || !dirArg || !modeArg) {
   process.exit(1);
 }
 const scenarioPath = resolve(scenarioPathArg);
-const dir = resolve(dirArg);
-// The sweep only ever hands out scratch directories; refuse to write anywhere else.
-if (!dir.startsWith(resolve(tmpdir()) + sep)) {
-  console.error(`work directory must be inside ${tmpdir()}`);
-  process.exit(1);
+// The sweep only ever hands out scratch directories, so only the folder name is taken from the command line.
+function scratchDir(arg) {
+  const name = basename(arg);
+  if (!/^[\w-]+$/.test(name)) throw new Error(`invalid work directory name: ${name}`);
+  return join(tmpdir(), name);
 }
+const dir = scratchDir(dirArg);
 const isResume = resumeArg === 'resume' || modeArg === 'resume';
 const killMode = process.env.CHAOS_KILL || null;
 
