@@ -77,6 +77,12 @@ export function classifyEquivalentSuspect(job) {
     const word = EQUIV_KEYWORDS.find((keyword) => haystack.includes(keyword));
     if (word) return `likely equivalent: ${job.mutator} inside ${word} code`;
   }
+  // An early-exit guard switched off (`if (x) return ...` -> `if (false) ...`) usually only costs speed:
+  // the work it skipped is filtered again further on.
+  const markedLine = typeof job.context === 'string' ? job.context.split('\n').find((line) => line.startsWith('>')) ?? '' : '';
+  if (job.mutator === 'ConditionalExpression' && job.replacement === 'false' && /\bif\s*\(.*\)\s*(return|continue|break)\b/.test(markedLine)) {
+    return 'likely equivalent: early-exit guard switched off';
+  }
   if (job.replacement === '' && /^\s*(continue|break|return)\s*;\s*$/.test(original)) {
     return `likely equivalent: empty replacement for ${original.trim()}`;
   }

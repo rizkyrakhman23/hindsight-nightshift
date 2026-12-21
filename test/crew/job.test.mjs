@@ -69,8 +69,12 @@ test("slugOf normalizes keys", () => {
 });
 
 test("buildMutantPrompt states mutation and rules", () => {
-  const p = buildMutantPrompt(JOB, ["npm", "test"]);
-  assert.match(p, /line 10 of src\/x\.js/);
+  const p = buildMutantPrompt(JOB, ["npm", "test"], { testFile: "test/t.js", hint: "assert on toJSON()" });
+  assert.match(p, /Line 10 of src\/x\.js/);
+  assert.match(p, /end of `test\/t\.js`/);
+  assert.match(p, /Do NOT edit src\/x\.js/);
+  assert.match(p, /Hint for this project: assert on toJSON\(\)/);
+  assert.match(p, /EQUIVALENT:/);
   assert.match(p, /`a` to `b`/);
   assert.match(p, /line 9-11/);
   assert.match(p, /npm test/);
@@ -190,5 +194,26 @@ test("thrown error in tirion.run becomes exception reason", async () => {
   const out = await runJobSteps(deps, CTX, JOB);
   assert.equal(out.results.fix.ok, false);
   assert.match(out.results.fix.reason, /^exception: /);
+  assert.equal(calls.push.length, 0);
+});
+
+test("a timed-out Tirion run still goes to the replay, diffed against origin/main", async () => {
+  const bases = [];
+  const { deps, calls } = makeDeps({
+    tirion: { run: async () => ({ ok: false, status: "cancelled", sessionId: "s2" }) },
+    git: { diffStat: async (dir, base) => { bases.push(base); return { files: ["test/x.test.js"], insertions: 8, deletions: 0 }; } },
+  });
+  const out = await runJobSteps(deps, CTX, JOB);
+  assert.equal(out.verdict, "merged");
+  assert.equal(out.results.fix.tirionStatus, "cancelled");
+  assert.deepEqual(bases, [`origin/${CTX.baseBranch}`]);
+  assert.equal(calls.merge.length, 1);
+});
+
+test("no test written means needs-person, not rejected, and nothing is pushed", async () => {
+  const { deps, calls } = makeDeps({ git: { diffStat: async () => ({ files: [], insertions: 0, deletions: 0 }) } });
+  const out = await runJobSteps(deps, CTX, JOB);
+  assert.equal(out.verdict, "needs-person");
+  assert.match(out.reason, /no test written/);
   assert.equal(calls.push.length, 0);
 });

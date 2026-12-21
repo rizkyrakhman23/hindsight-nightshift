@@ -1,8 +1,8 @@
 // Entry point: wires the real world (git, gh, SonarQube Cloud, Tirion, state, ledger) into runNight.
 // Usage: node src/crew/night-main.mjs --repo <clone> --gh-repo <owner/name> --project-key <key> --report <mutation.json>
 //        --run-dir <dir> --hours <n> [--max-jobs n] [--model m] [--test-command "node --test test/test.js"]
-import { appendFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { appendFileSync, existsSync, mkdirSync, rmdirSync, symlinkSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { Ledger } from '../ledger.mjs';
 import { createGitOps } from './gitops.mjs';
 import { createSonar } from './sonar.mjs';
@@ -21,33 +21,54 @@ export function parseFlags(argv) {
   return out;
 }
 
+// A fresh worktree has no node_modules; link the clone's one in (junction on Windows) so the tests can run there.
+// The link is removed before the worktree is, so removing the worktree can never touch the real node_modules.
+function withNodeModules(git, repoDir) {
+  const source = join(repoDir, 'node_modules');
+  return {
+    ...git,
+    addWorktree(branch, dir, base) {
+      const result = git.addWorktree(branch, dir, base);
+      if (result.code === 0 && existsSync(source) && !existsSync(join(dir, 'node_modules'))) symlinkSync(source, join(dir, 'node_modules'), 'junction');
+      return result;
+    },
+    removeWorktree(dir) {
+      try { rmdirSync(join(dir, 'node_modules')); } catch { /* no link */ }
+      return git.removeWorktree(dir);
+    },
+  };
+}
+
 export async function main(argv) {
   const f = parseFlags(argv);
   for (const required of ['repo', 'gh-repo', 'project-key', 'report', 'run-dir']) {
     if (typeof f[required] !== 'string') throw new Error(`missing --${required}`);
   }
-  const runDir = f['run-dir'];
+  const runDir = resolve(f['run-dir']);
   mkdirSync(runDir, { recursive: true });
   const logFile = join(runDir, 'night.log');
   const log = (line) => { console.log(line); appendFileSync(logFile, `${line}\n`); };
   const hours = Number(f.hours ?? 6);
   const model = f.model ?? 'qwen/qwen4-35b-a3b';
   const config = {
-    repoDir: f.repo,
+    repoDir: resolve(f.repo),
     ghRepo: f['gh-repo'],
     projectKey: f['project-key'],
-    reportPath: f.report,
+    reportPath: resolve(f.report),
     runDir,
     testCommand: typeof f['test-command'] === 'string' ? f['test-command'].split(' ') : ['node', '--test', 'test/test.js'],
     baseBranch: 'main',
     deadlineMs: Date.now() + hours * 3600000,
     maxJobs: f['max-jobs'] ? Number(f['max-jobs']) : Infinity,
+    jobTimeoutSec: Number(f['job-timeout'] ?? 1200),
+    testFile: typeof f['test-file'] === 'string' ? f['test-file'] : 'test/test.js',
+    hint: typeof f.hint === 'string' ? f.hint : '',
     model,
   };
   const deps = {
     tirion: { run: (opts) => runTirion({ ...opts, model: opts.model ?? model }) },
     sonar: createSonar(),
-    git: createGitOps({ repoDir: config.repoDir }),
+    git: withNodeModules(createGitOps({ repoDir: config.repoDir }), config.repoDir),
     mutation,
     state: new NightState(join(runDir, 'state.json')),
     ledger: new Ledger(join(runDir, 'ledger.jsonl')),

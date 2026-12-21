@@ -26,21 +26,23 @@ export function slugOf(key) {
  * `job.original` to `job.replacement`, includes `job.context`, and asks for a
  * test under `test/` that FAILS on the change and PASSES on the original code.
  */
-export function buildMutantPrompt(job, testCommand) {
+export function buildMutantPrompt(job, testCommand, { testFile = "test/test.js", hint = "" } = {}) {
   const cmd = Array.isArray(testCommand) ? testCommand.join(" ") : String(testCommand ?? "");
-  const context = job.context == null ? "" : `\nContext (surrounding code):\n${job.context}\n`;
+  const context = job.context == null ? "" : `\nCode around it (the marked line is the mutated one):\n${job.context}\n`;
   return [
-    `The tests currently pass although line ${job.line} of ${job.file} is changed`,
-    `from \`${job.original}\` to \`${job.replacement}\`.`,
+    `A mutation-testing tool found a gap in this project's tests. Line ${job.line} of ${job.file} can be changed`,
+    `from \`${job.original}\` to \`${job.replacement}\` and every existing test still passes.`,
     context,
-    `Write or extend a test under \`test/\` that FAILS when that change is applied`,
-    `and PASSES on the original code.`,
-    ``,
+    `Task: append exactly ONE new \`test(...)\` block at the end of \`${testFile}\` that PASSES on the current code`,
+    `and would FAIL if that change were made. Reuse the imports and helpers already in that file.`,
+    hint ? `\nHint for this project: ${hint}\n` : ``,
     `Rules:`,
-    `- do not touch anything outside \`test/\`;`,
-    `- no \`.skip\`, \`.only\`, TODO, eslint-disable, istanbul/c8 ignore comments.`,
-    `- run \`${cmd}\` and make sure it fails with the mutation in place.`,
-    `- when finished, print \`JOB DONE\`.`,
+    `- Do NOT edit ${job.file} or any file outside \`test/\`, not even temporarily. A separate harness applies the mutation and checks your test.`,
+    `- No \`.skip\`, \`.only\`, TODO, eslint-disable, istanbul or c8 ignore comments.`,
+    `- Keep the test short (under 40 lines) and deterministic.`,
+    `- If you are convinced that no input can tell the two versions apart (the change only affects speed), do not write a test:`,
+    `  print \`EQUIVALENT: <one-line reason>\` and stop.`,
+    `- Otherwise run \`${cmd}\` once at the end; it must pass. Then print \`JOB DONE\`.`,
   ].join("\n");
 }
 
@@ -83,16 +85,19 @@ export async function prepareStep(deps, ctx) {
 export async function fixStep(deps, ctx, job, prior) {
   const s = skipped(prior, "fix");
   if (s) return s;
-  const prompt = buildMutantPrompt(job, ctx.testCommand);
+  const prompt = buildMutantPrompt(job, ctx.testCommand, { testFile: ctx.testFile, hint: ctx.hint });
   const r = await deps.tirion.run({
     prompt,
     cwd: ctx.worktreeDir,
     model: ctx.model,
     timeoutSec: ctx.jobTimeoutSec,
   });
+  // A cancelled (timed-out) run can still have written a usable test: the check step replays it either way.
+  const usable = Boolean(r.ok) || r.status === "cancelled";
   return {
-    ok: Boolean(r.ok),
-    reason: r.ok ? undefined : "tirion " + (r.status ?? r.error),
+    ok: usable,
+    reason: usable ? undefined : "tirion " + (r.status ?? r.error),
+    tirionStatus: r.status ?? null,
     tirion: {
       sessionId: r.sessionId,
       modelSteps: r.modelSteps,
@@ -106,8 +111,12 @@ export async function fixStep(deps, ctx, job, prior) {
 export async function checkStep(deps, ctx, job, prior) {
   const s = skipped(prior, "check");
   if (s) return s;
-  const stat = await deps.git.diffStat(ctx.worktreeDir, ctx.baseBranch);
-  const added = await deps.git.addedText(ctx.worktreeDir, ctx.baseBranch);
+  const base = `origin/${ctx.baseBranch}`;
+  const stat = await deps.git.diffStat(ctx.worktreeDir, base);
+  const added = await deps.git.addedText(ctx.worktreeDir, base);
+  if (!stat.files || stat.files.length === 0) {
+    return { ok: false, noTest: true, reason: "no test written (Tirion judged the mutant equivalent or gave up)" };
+  }
   const guard = deps.mutation.guardTestDiff({
     files: stat.files,
     insertions: stat.insertions,
@@ -228,7 +237,7 @@ async function decideInner(deps, ctx, job, prior) {
   }
   const check = prior.check;
   const verdict =
-    job.equivalentSuspect && check && check.ok === false
+    check?.noTest || (job.equivalentSuspect && check && check.ok === false)
       ? "needs-person"
       : prior.gate?.verdict ?? "rejected";
   return { ok: false, verdict, reason };

@@ -4,13 +4,25 @@ import { sha256 } from "../ledger.mjs";
 import { join } from "node:path";
 import { appendFileSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 
+const MUTATOR_RANK = {
+  BooleanLiteral: 0, ArithmeticOperator: 0, EqualityOperator: 1, MethodExpression: 1, LogicalOperator: 1,
+  UnaryOperator: 1, AssignmentOperator: 1, ArrayDeclaration: 2, CallExpression: 2, ConditionalExpression: 3, BlockStatement: 3,
+};
+
+export function mutatorRank(mutator) {
+  return MUTATOR_RANK[mutator] ?? 2;
+}
+
 export async function runNight(config, deps) {
   const text = readFileSync(config.reportPath, "utf8");
   const parsed = deps.mutation.parseSurvivors(JSON.parse(text));
+  // Most killable first: value-level mutants before control-flow removals, suspected equivalents last.
   const jobs = [
     ...parsed.filter((j) => !j.equivalentSuspect),
     ...parsed.filter((j) => j.equivalentSuspect),
-  ];
+  ].map((job, index) => ({ job, index }))
+    .sort((a, b) => (Boolean(a.job.equivalentSuspect) - Boolean(b.job.equivalentSuspect)) || (mutatorRank(a.job.mutator) - mutatorRank(b.job.mutator)) || (a.index - b.index))
+    .map(({ job }) => job);
 
   if (!deps.ledger.entries().some((e) => e.kind === "night-start")) {
     deps.ledger.append({
