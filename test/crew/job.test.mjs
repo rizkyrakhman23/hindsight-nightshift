@@ -217,3 +217,11 @@ test("no test written means needs-person, not rejected, and nothing is pushed", 
   assert.match(out.reason, /no test written/);
   assert.equal(calls.push.length, 0);
 });
+
+test("a closed PR from an earlier attempt is not reused; a new one is opened", async () => {
+  const { deps, calls } = makeDeps({ git: { findPullRequest: async () => ({ number: 1, state: "closed", headSha: "x" }) } });
+  const out = await runJobSteps(deps, CTX, JOB);
+  assert.equal(out.verdict, "merged");
+  assert.equal(calls.openPR.length, 1);
+  assert.notEqual(calls.merge[0].number, 1);
+});

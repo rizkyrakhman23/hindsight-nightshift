@@ -58,6 +58,14 @@ export function createSonar({ baseUrl = DEFAULT_BASE_URL, fetchJson } = {}) {
   }
 
   async function analysedCommit(projectKey, options = {}) {
+    // project_analyses/search ignores pullRequest and answers for the main branch, so a pull request's
+    // analysed commit has to come from project_pull_requests/list (verified against SonarQube Cloud).
+    if (options.pullRequest !== undefined && options.pullRequest !== null) {
+      const payload = await getJson(`${baseUrl}/api/project_pull_requests/list?project=${encodeURIComponent(projectKey)}`);
+      const list = Array.isArray(payload?.pullRequests) ? payload.pullRequests : [];
+      const match = list.find((pr) => String(pr.key) === String(options.pullRequest));
+      return match?.commit?.sha ?? null;
+    }
     const url = `${baseUrl}/api/project_analyses/search?project=${encodeURIComponent(projectKey)}${scopeQuery(options)}`;
     const payload = await getJson(url);
     const analyses = Array.isArray(payload?.analyses) ? payload.analyses : [];

@@ -61,6 +61,7 @@ export async function main(argv) {
     deadlineMs: Date.now() + hours * 3600000,
     maxJobs: f['max-jobs'] ? Number(f['max-jobs']) : Infinity,
     jobTimeoutSec: Number(f['job-timeout'] ?? 1200),
+    sonarTimeoutMs: Number(f['sonar-timeout-min'] ?? 15) * 60000,
     testFile: typeof f['test-file'] === 'string' ? f['test-file'] : 'test/test.js',
     hint: typeof f.hint === 'string' ? f.hint : '',
     model,

@@ -157,7 +157,8 @@ export async function publishStep(deps, ctx, job, prior) {
   }
   let number = null;
   const found = await deps.git.findPullRequest(ctx.branch, ctx.ghRepo);
-  if (found && found.number != null) {
+  // Reuse only a PR that is still open for this branch: a closed or merged one from an earlier attempt cannot be merged again.
+  if (found && found.number != null && found.state === "open") {
     number = found.number;
   } else {
     const body = "Automated test to kill mutant `" + job.key + "`.";
@@ -210,7 +211,7 @@ async function resolvePrNumber(deps, ctx, prior) {
   if (prior.publish?.number != null) return prior.publish.number;
   try {
     const found = await deps.git.findPullRequest(ctx.branch, ctx.ghRepo);
-    return found?.number ?? null;
+    return found?.state === "open" ? found.number : null;
   } catch {
     return null;
   }

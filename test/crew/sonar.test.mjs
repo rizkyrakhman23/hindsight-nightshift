@@ -105,3 +105,15 @@ test('waitForCommit returns false on timeout', async () => {
   assert.equal(poll, 3);
   assert.equal(slept, 2);
 });
+test('analysedCommit reads a pull request commit from project_pull_requests/list', async () => {
+  const urls = [];
+  const sonar = createSonar({
+    fetchJson: async (url) => {
+      urls.push(url);
+      return { pullRequests: [{ key: '2', commit: { sha: 'other' } }, { key: '1', commit: { sha: 'c25a07e' } }] };
+    },
+  });
+  assert.equal(await sonar.analysedCommit('proj', { pullRequest: 1 }), 'c25a07e');
+  assert.equal(await sonar.analysedCommit('proj', { pullRequest: 3 }), null);
+  assert.ok(urls.every((u) => u.includes('/api/project_pull_requests/list?project=proj')));
+});
