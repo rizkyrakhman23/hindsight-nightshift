@@ -105,6 +105,19 @@ test('waitForCommit returns false on timeout', async () => {
   assert.equal(poll, 3);
   assert.equal(slept, 2);
 });
+test('waitForCommit survives a network error and keeps polling', async () => {
+  let calls = 0;
+  const sonar = createSonar({
+    fetchJson: async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('fetch failed');
+      return { pullRequests: [{ key: '1', commit: { sha: 'abc' } }] };
+    },
+  });
+  assert.equal(await sonar.waitForCommit('p', 'abc', { pullRequest: 1, sleep: async () => {} }), true);
+  assert.equal(calls, 2);
+});
+
 test('analysedCommit reads a pull request commit from project_pull_requests/list', async () => {
   const urls = [];
   const sonar = createSonar({

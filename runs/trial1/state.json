@@ -1,0 +1,9 @@
+{
+  "jobs": {
+    "index.js:19:13:ConditionalExpression:11": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "tirion cancelled"
+    }
+  }
+}

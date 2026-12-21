@@ -1,0 +1,1 @@
+{"prepare":{"ok":true},"fix":{"ok":false,"reason":"tirion cancelled","tirion":{"sessionId":"sess_925f9198fffdca41","modelSteps":12,"toolCalls":16,"inputTokens":328578,"outputTokens":32651}},"check":{"ok":false,"reason":"skipped"},"publish":{"ok":false,"reason":"skipped"},"gate":{"ok":false,"reason":"skipped"},"decide":{"ok":false,"verdict":"rejected","reason":"tirion cancelled"}}

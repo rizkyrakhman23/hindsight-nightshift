@@ -63,10 +63,17 @@ export function createGitOps({ repoDir, run = defaultRun }) {
     return { files, insertions, deletions };
   }
 
-  function commitAll(dir, message) {
+  // With `base`, a clean tree that is already ahead of it returns HEAD: the agent committed its own work, or the
+  // process died between the commit and saving the step result. Neither may be mistaken for "no change".
+  function commitAll(dir, message, base) {
     git(['add', '-A'], { cwd: dir });
     const staged = git(['diff', '--cached', '--quiet'], { cwd: dir });
-    if (staged.code === 0) return null;
+    if (staged.code === 0) {
+      if (!base) return null;
+      const ahead = git(['rev-list', '--count', `${base}..HEAD`], { cwd: dir });
+      if (ahead.code !== 0 || !(Number.parseInt(ahead.stdout, 10) > 0)) return null;
+      return git(['rev-parse', 'HEAD'], { cwd: dir }).stdout.trim() || null;
+    }
     const committed = git(['commit', '-m', message], { cwd: dir });
     if (committed.code !== 0) return null;
     const sha = git(['rev-parse', 'HEAD'], { cwd: dir }).stdout.trim();

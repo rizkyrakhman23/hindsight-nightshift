@@ -1,0 +1,25 @@
+{
+  "runDir": "runs/survive",
+  "hours": 1,
+  "targetRepo": "C:\\Users\\rizkyrakhman\\.gemini\\antigravity\\scratch\\night-shift-targets\\rbush",
+  "crewArgs": [
+    "--repo",
+    "C:\\Users\\rizkyrakhman\\.gemini\\antigravity\\scratch\\night-shift-targets\\rbush",
+    "--gh-repo",
+    "rizkyrakhman23/rbush",
+    "--project-key",
+    "rizkyrakhman23_rbush",
+    "--report",
+    "runs\\rbush\\baseline-mutation.json",
+    "--job-timeout",
+    "1200",
+    "--test-command",
+    "node --test test/test.js",
+    "--lint-command",
+    "npx eslint test/test.js",
+    "--hint",
+    "Query results alone often cannot see these mutants. You can also assert on the internal tree through tree.toJSON() (node height, leaf flag, children count and bboxes) after load() or insert(), besides tree.all(), tree.search(bbox) and tree.collides(bbox).",
+    "--max-jobs",
+    "1"
+  ]
+}

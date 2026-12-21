@@ -1,0 +1,18 @@
+{
+  "parentPid": 6664,
+  "tirionHome": "C:\\Users\\rizkyrakhman\\AppData\\Local\\Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Local\\Tirion",
+  "ghConfig": "C:\\Users\\rizkyrakhman\\AppData\\Local\\Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Roaming\\GitHub CLI",
+  "model": true,
+  "gh": {
+    "ok": true,
+    "out": "rizkyrakhman23"
+  },
+  "gitPush": {
+    "ok": false,
+    "out": "[rejected]        main -> main (non-fast-forward)\nerror: failed to push some refs to 'https://github.com/rizkyrakhman23/rbush.git'\nhint: Updates were rejected because the tip of your current branch is behind\nhint: its remote counterpart. If you want to integrate the remote changes,\nhint: use 'git pull' before pushing again.\nhint: See the 'Note about fast-forwards' in 'git push --help' for details."
+  },
+  "tirion": {
+    "ok": true,
+    "out": "\"service_tier\":\"standard\",\"service_tier_source\":\"requested\"}]}},\"provider\":\"vllm\",\"configured_model\":\"qwen/qwen4-35b-a3b\",\"effective_model\":\"qwen/qwen4-35b-a3b\",\"model_steps\":1,\"sandbox_degraded\":false,\"approval_bypass\":false}\ntirion: session sess_71d61504227bc9c2\ntirion: completed in 1m 03s, no tool calls, qwen/qwen4-35b-a3b, 11,592 input and 30 output tokens, $0.00, session sess_71d61504227bc9c2"
+  }
+}

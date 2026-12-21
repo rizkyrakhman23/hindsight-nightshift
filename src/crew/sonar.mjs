@@ -75,7 +75,8 @@ export function createSonar({ baseUrl = DEFAULT_BASE_URL, fetchJson } = {}) {
   async function waitForCommit(projectKey, sha, { pullRequest, branch, timeoutMs = 600000, intervalMs = 15000, sleep: sleepFn = sleep } = {}) {
     let waited = 0;
     for (;;) {
-      const revision = await analysedCommit(projectKey, { pullRequest, branch });
+      // A network blip must not cost the job: treat it as "not analysed yet" and keep polling.
+      const revision = await analysedCommit(projectKey, { pullRequest, branch }).catch(() => null);
       if (revision === sha) return true;
       if (waited >= timeoutMs) return false;
       await sleepFn(intervalMs);

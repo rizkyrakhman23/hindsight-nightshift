@@ -40,6 +40,16 @@ function withNodeModules(git, repoDir) {
   };
 }
 
+// If the model endpoint is down every job would fail in seconds and the whole backlog would be burnt: wait for it.
+async function waitForModel(deadlineMs, log, url = process.env.MODEL_HEALTH_URL ?? 'http://127.0.0.1:8000/v1/models') {
+  for (let waited = false; Date.now() < deadlineMs; waited = true) {
+    const up = await fetch(url, { signal: AbortSignal.timeout(10000) }).then((r) => r.ok, () => false);
+    if (up) return;
+    if (!waited) log(`[${new Date().toISOString()}] model endpoint down, waiting`);
+    await new Promise((r) => setTimeout(r, 15000));
+  }
+}
+
 export async function main(argv) {
   const f = parseFlags(argv);
   for (const required of ['repo', 'gh-repo', 'project-key', 'report', 'run-dir']) {
@@ -69,7 +79,12 @@ export async function main(argv) {
     model,
   };
   const deps = {
-    tirion: { run: (opts) => runTirion({ ...opts, model: opts.model ?? model }) },
+    tirion: {
+      run: async (opts) => {
+        await waitForModel(config.deadlineMs, log);
+        return runTirion({ ...opts, model: opts.model ?? model });
+      },
+    },
     sonar: createSonar(),
     git: withNodeModules(createGitOps({ repoDir: config.repoDir }), config.repoDir),
     mutation,

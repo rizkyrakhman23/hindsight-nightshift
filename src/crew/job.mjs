@@ -92,8 +92,8 @@ export async function fixStep(deps, ctx, job, prior) {
     model: ctx.model,
     timeoutSec: ctx.jobTimeoutSec,
   });
-  // A cancelled (timed-out) run can still have written a usable test: the check step replays it either way.
-  const usable = Boolean(r.ok) || r.status === "cancelled";
+  // A run that timed out or stopped early can still have written a usable test: the check step replays it either way.
+  const usable = Boolean(r.ok) || r.status === "cancelled" || r.status === "incomplete";
   return {
     ok: usable,
     reason: usable ? undefined : "tirion " + (r.status ?? r.error),
@@ -156,7 +156,7 @@ export async function checkStep(deps, ctx, job, prior) {
 export async function publishStep(deps, ctx, job, prior) {
   const s = skipped(prior, "publish");
   if (s) return s;
-  const sha = await deps.git.commitAll(ctx.worktreeDir, "test: kill mutant " + job.key);
+  const sha = await deps.git.commitAll(ctx.worktreeDir, "test: kill mutant " + job.key, `origin/${ctx.baseBranch}`);
   if (sha == null) {
     return { ok: false, reason: "no change" };
   }
@@ -236,7 +236,7 @@ async function decideInner(deps, ctx, job, prior) {
     const { sha, number } = prior.publish;
     const res = await deps.git.mergePullRequest({ number, sha, ghRepo: ctx.ghRepo });
     if (!res || res.code !== 0) {
-      return { ok: false, reason: "merge failed" };
+      return { ok: false, verdict: "needs-person", reason: "merge failed" };
     }
     return { ok: true, verdict: "merged" };
   }

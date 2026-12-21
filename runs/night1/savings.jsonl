@@ -1,0 +1,4 @@
+{"at":"2026-12-21T11:41:25.183Z","key":"index.js:93:68:BooleanLiteral:90","sessionId":"sess_9fa9efe6aec88928","modelSteps":13,"toolCalls":15,"inputTokens":325640,"outputTokens":10719}
+{"at":"2026-12-21T11:43:02.035Z","key":"index.js:123:31:ArithmeticOperator:111","sessionId":"sess_bec60ee65bd32251","modelSteps":4,"toolCalls":5,"inputTokens":52198,"outputTokens":3095}
+{"at":"2026-12-21T11:48:05.424Z","key":"index.js:224:66:ArithmeticOperator:195","sessionId":"sess_27b095a4b5d8e6a2","modelSteps":9,"toolCalls":11,"inputTokens":197359,"outputTokens":7220}
+{"at":"2026-12-21T12:06:52.197Z","key":"index.js:246:37:ArithmeticOperator:213","sessionId":"sess_bb45a72d445a0d62","modelSteps":10,"toolCalls":13,"inputTokens":274125,"outputTokens":15643}

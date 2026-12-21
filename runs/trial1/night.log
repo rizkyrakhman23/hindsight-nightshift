@@ -1,0 +1,3 @@
+[2026-12-21T10:51:11.932Z] night-main start hours=1 repo=rizkyrakhman23/rbush
+[2026-12-21T11:06:29.154Z] job-done key=index.js:19:13:ConditionalExpression:11 verdict=rejected
+[2026-12-21T11:06:29.159Z] night-main end {"jobs":1,"merged":0,"rejected":1,"needsPerson":0,"stoppedBecause":"maxJobs"}

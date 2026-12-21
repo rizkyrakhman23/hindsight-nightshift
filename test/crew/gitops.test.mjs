@@ -39,6 +39,9 @@ test('headSha, addWorktree, commitAll, diffStat and removeWorktree against a rea
     const sha = ops.commitAll(worktreeDir, 'fix thing');
     assert.match(sha, /^[0-9a-f]{40}$/i);
     assert.equal(ops.commitAll(worktreeDir, 'nothing to do'), null);
+    // Already committed (by the agent, or before a crash): report that commit instead of "no change".
+    assert.equal(ops.commitAll(worktreeDir, 'nothing to do', 'main'), sha);
+    assert.equal(ops.commitAll(repoDir, 'nothing to do', 'main'), null);
 
     const stat = ops.diffStat(worktreeDir);
     assert.deepEqual(stat.files, ['src/thing.mjs']);
