@@ -225,3 +225,24 @@ test("a closed PR from an earlier attempt is not reused; a new one is opened", a
   assert.equal(calls.openPR.length, 1);
   assert.notEqual(calls.merge[0].number, 1);
 });
+
+test("a lint failure rejects the job before the replay and before any push", async () => {
+  const { deps, calls } = makeDeps();
+  let replayed = false;
+  deps.exec = async () => ({ code: 1, stdout: "test/test.js\n  3:1  error  Strings must use singlequote  quotes", stderr: "" });
+  const verify = deps.mutation.verifyKill;
+  deps.mutation = { ...deps.mutation, verifyKill: async (o) => { replayed = true; return verify(o); } };
+  const out = await runJobSteps(deps, { ...CTX, lintCommand: ["npx", "eslint", "test/test.js"] }, JOB);
+  assert.equal(out.verdict, "rejected");
+  assert.match(out.reason, /lint failed: .*singlequote/);
+  assert.equal(replayed, false);
+  assert.equal(calls.push.length, 0);
+});
+
+test("a passing lint lets the job continue to merge", async () => {
+  const { deps, calls } = makeDeps();
+  deps.exec = async () => ({ code: 0, stdout: "", stderr: "" });
+  const out = await runJobSteps(deps, { ...CTX, lintCommand: ["npx", "eslint", "test/test.js"] }, JOB);
+  assert.equal(out.verdict, "merged");
+  assert.equal(calls.merge.length, 1);
+});

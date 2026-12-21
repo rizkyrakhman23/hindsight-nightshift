@@ -126,6 +126,15 @@ export async function checkStep(deps, ctx, job, prior) {
   if (!guard.ok) {
     return { ok: false, reason: "guard: " + (guard.reasons ?? []).join("; ") };
   }
+  // The target's own lint must pass too, or the crew would merge a test that turns the target's CI red.
+  if (Array.isArray(ctx.lintCommand) && ctx.lintCommand.length > 0) {
+    const [cmd, ...args] = ctx.lintCommand;
+    const lint = await deps.exec(cmd, args, { cwd: ctx.worktreeDir });
+    if (!lint || lint.code !== 0) {
+      const detail = `${lint?.stdout ?? ""}${lint?.stderr ?? ""}`.trim().split("\n").slice(-3).join(" | ").slice(0, 300);
+      return { ok: false, reason: "lint failed: " + detail };
+    }
+  }
   const kill = await deps.mutation.verifyKill({
     repoDir: ctx.worktreeDir,
     file: job.file,

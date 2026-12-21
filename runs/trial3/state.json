@@ -1,0 +1,11 @@
+{
+  "jobs": {
+    "index.js:60:16:BooleanLiteral:51": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 2,
+      "commitSha": "f649aa34788f213eb4a65add4c880740a6645d60"
+    }
+  }
+}

@@ -2,6 +2,7 @@
 // Usage: node src/crew/night-main.mjs --repo <clone> --gh-repo <owner/name> --project-key <key> --report <mutation.json>
 //        --run-dir <dir> --hours <n> [--max-jobs n] [--model m] [--test-command "node --test test/test.js"]
 import { appendFileSync, existsSync, mkdirSync, rmdirSync, symlinkSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { Ledger } from '../ledger.mjs';
 import { createGitOps } from './gitops.mjs';
@@ -62,6 +63,7 @@ export async function main(argv) {
     maxJobs: f['max-jobs'] ? Number(f['max-jobs']) : Infinity,
     jobTimeoutSec: Number(f['job-timeout'] ?? 1200),
     sonarTimeoutMs: Number(f['sonar-timeout-min'] ?? 15) * 60000,
+    lintCommand: typeof f['lint-command'] === 'string' ? f['lint-command'].split(' ') : null,
     testFile: typeof f['test-file'] === 'string' ? f['test-file'] : 'test/test.js',
     hint: typeof f.hint === 'string' ? f.hint : '',
     model,
@@ -73,6 +75,10 @@ export async function main(argv) {
     mutation,
     state: new NightState(join(runDir, 'state.json')),
     ledger: new Ledger(join(runDir, 'ledger.jsonl')),
+    exec: (cmd, args, { cwd }) => {
+      const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', shell: process.platform === 'win32', timeout: 300000 });
+      return { code: r.status ?? 1, stdout: r.stdout ?? '', stderr: r.stderr ?? String(r.error ?? '') };
+    },
     now: () => Date.now(),
     log,
   };
