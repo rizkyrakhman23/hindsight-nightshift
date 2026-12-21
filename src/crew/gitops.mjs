@@ -99,5 +99,44 @@ export function createGitOps({ repoDir, run = defaultRun }) {
     return gh(args);
   }
 
-  return { headSha, addWorktree, removeWorktree, diffStat, commitAll, push, openPullRequest, mergePullRequest, closePullRequest };
+  function fetch(remote = 'origin') {
+    return git(['fetch', remote]);
+  }
+
+  function addedText(dir, base = 'main') {
+    const result = git(['diff', '-U0', base], { cwd: dir });
+    const added = [];
+    for (const line of result.stdout.split('\n')) {
+      if (!line.startsWith('+') || line.startsWith('+++')) continue;
+      added.push(line.slice(1));
+    }
+    return added.join('\n');
+  }
+
+  function findPullRequest(branch, ghRepo) {
+    const args = ['pr', 'list', '--head', branch, '--state', 'all', '--json', 'number,state,headRefOid', '--limit', '1'];
+    if (ghRepo) args.push('--repo', ghRepo);
+    const result = gh(args);
+    if (result.code !== 0) return null;
+    try {
+      const entries = JSON.parse(result.stdout);
+      if (!Array.isArray(entries) || entries.length === 0) return null;
+      const [first] = entries;
+      return { number: first.number, state: String(first.state).toLowerCase(), headSha: first.headRefOid };
+    } catch {
+      return null;
+    }
+  }
+
+  function deleteBranch(branch, { remote = false } = {}) {
+    const deleted = git(['branch', '-D', branch]);
+    if (!remote) return deleted;
+    return git(['push', 'origin', '--delete', branch]);
+  }
+
+  function pruneWorktrees() {
+    return git(['worktree', 'prune']);
+  }
+
+  return { headSha, addWorktree, removeWorktree, diffStat, commitAll, push, openPullRequest, mergePullRequest, closePullRequest, fetch, addedText, findPullRequest, deleteBranch, pruneWorktrees };
 }

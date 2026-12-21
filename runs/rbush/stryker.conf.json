@@ -1,0 +1,10 @@
+{
+  "mutate": ["index.js"],
+  "testRunner": "command",
+  "commandRunner": { "command": "node --test test/test.js" },
+  "reporters": ["json", "clear-text"],
+  "jsonReporter": { "fileName": "mutation.json" },
+  "coverageAnalysis": "off",
+  "concurrency": 3,
+  "timeoutMS": 15000
+}

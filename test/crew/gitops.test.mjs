@@ -109,6 +109,115 @@ test('closePullRequest passes the comment and repo', () => {
   assert.deepEqual(calls[0].args, ['pr', 'close', '7', '--comment', 'superseded', '--repo', 'acme/repo']);
 });
 
+test('fetch runs git fetch with the remote', () => {
+  const calls = [];
+  const run = (command, args, options) => {
+    calls.push({ command, args, options });
+    return { code: 0, stdout: '', stderr: '' };
+  };
+  const ops = createGitOps({ repoDir: 'C:/repo', run });
+  const result = ops.fetch();
+  assert.equal(result.code, 0);
+  assert.deepEqual(calls, [{ command: 'git', args: ['fetch', 'origin'], options: { cwd: 'C:/repo' } }]);
+  ops.fetch('upstream');
+  assert.deepEqual(calls[1].args, ['fetch', 'upstream']);
+});
+
+test('addedText returns only added lines against a real repo', () => {
+  const repoDir = makeRepo();
+  try {
+    const ops = createGitOps({ repoDir, run: realRun });
+    writeFileSync(path.join(repoDir, 'notes.txt'), 'alpha\nbeta\ngamma\n');
+    assert.ok(ops.commitAll(repoDir, 'notes'));
+    assert.equal(ops.addedText(repoDir), '');
+
+    writeFileSync(path.join(repoDir, 'notes.txt'), 'alpha\ngamma\ndelta\n');
+    assert.equal(ops.addedText(repoDir), 'delta');
+  } finally {
+    rmSync(repoDir, { recursive: true, force: true });
+  }
+});
+
+test('findPullRequest returns the first entry with a lowercased state', () => {
+  const calls = [];
+  const run = (command, args, options) => {
+    calls.push({ command, args, options });
+    return { code: 0, stdout: '[{"number":12,"state":"MERGED","headRefOid":"abc123"}]', stderr: '' };
+  };
+  const ops = createGitOps({ repoDir: 'C:/repo', run });
+  const pr = ops.findPullRequest('crew/fix-1', 'acme/repo');
+  assert.deepEqual(pr, { number: 12, state: 'merged', headSha: 'abc123' });
+  assert.equal(calls[0].command, 'gh');
+  assert.deepEqual(calls[0].args, ['pr', 'list', '--head', 'crew/fix-1', '--state', 'all', '--json', 'number,state,headRefOid', '--limit', '1', '--repo', 'acme/repo']);
+  assert.equal(calls[0].options.cwd, 'C:/repo');
+});
+
+test('findPullRequest omits --repo when no ghRepo is given', () => {
+  const calls = [];
+  const run = (command, args) => {
+    calls.push({ command, args });
+    return { code: 0, stdout: '[]', stderr: '' };
+  };
+  const ops = createGitOps({ repoDir: 'C:/repo', run });
+  assert.equal(ops.findPullRequest('crew/fix-1'), null);
+  assert.deepEqual(calls[0].args, ['pr', 'list', '--head', 'crew/fix-1', '--state', 'all', '--json', 'number,state,headRefOid', '--limit', '1']);
+});
+
+test('findPullRequest returns null when gh fails', () => {
+  const run = () => ({ code: 1, stdout: '', stderr: 'gh: not logged in' });
+  const ops = createGitOps({ repoDir: 'C:/repo', run });
+  assert.equal(ops.findPullRequest('b', 'acme/repo'), null);
+});
+
+test('findPullRequest never throws on unexpected output', () => {
+  const run = () => ({ code: 0, stdout: 'not json', stderr: '' });
+  const ops = createGitOps({ repoDir: 'C:/repo', run });
+  assert.equal(ops.findPullRequest('b'), null);
+});
+
+test('deleteBranch removes the local branch', () => {
+  const calls = [];
+  const run = (command, args, options) => {
+    calls.push({ command, args, options });
+    return { code: 0, stdout: '', stderr: '' };
+  };
+  const ops = createGitOps({ repoDir: 'C:/repo', run });
+  const result = ops.deleteBranch('crew/fix-1');
+  assert.equal(result.code, 0);
+  assert.deepEqual(calls, [{ command: 'git', args: ['branch', '-D', 'crew/fix-1'], options: { cwd: 'C:/repo' } }]);
+});
+
+test('deleteBranch also deletes the remote branch and returns the last result', () => {
+  const calls = [];
+  const run = (command, args) => {
+    calls.push({ command, args });
+    return { code: 0, stdout: '', stderr: '' };
+  };
+  const ops = createGitOps({ repoDir: 'C:/repo', run });
+  const result = ops.deleteBranch('crew/fix-1', { remote: true });
+  assert.equal(result.code, 0);
+  assert.deepEqual(calls.map((call) => call.args), [['branch', '-D', 'crew/fix-1'], ['push', 'origin', '--delete', 'crew/fix-1']]);
+});
+
+test('deleteBranch ignores failures', () => {
+  const run = () => ({ code: 128, stdout: '', stderr: 'error: branch not found' });
+  const ops = createGitOps({ repoDir: 'C:/repo', run });
+  const result = ops.deleteBranch('nope', { remote: true });
+  assert.equal(result.code, 128);
+});
+
+test('pruneWorktrees runs git worktree prune', () => {
+  const calls = [];
+  const run = (command, args, options) => {
+    calls.push({ command, args, options });
+    return { code: 0, stdout: '', stderr: '' };
+  };
+  const ops = createGitOps({ repoDir: 'C:/repo', run });
+  const result = ops.pruneWorktrees();
+  assert.equal(result.code, 0);
+  assert.deepEqual(calls, [{ command: 'git', args: ['worktree', 'prune'], options: { cwd: 'C:/repo' } }]);
+});
+
 test('guard accepts a small in-scope diff', () => {
   const result = guard({ files: ['src/crew/sonar.mjs', 'src/crew/state.mjs'], insertions: 10, deletions: 2 }, { allowedPaths: ['src/crew/'] });
   assert.deepEqual(result, { ok: true, reasons: [] });
