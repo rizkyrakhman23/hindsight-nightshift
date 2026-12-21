@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 
-function defaultRun(command, args, options = {}) {
+export function defaultRun(command, args, options = {}) {
   try {
     const result = spawnSync(command, args, { encoding: 'utf8', ...options });
     if (result.error) return { code: result.status ?? 1, stdout: '', stderr: String(result.error.message ?? result.error) };
