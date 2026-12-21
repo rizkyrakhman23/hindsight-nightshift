@@ -1,6 +1,7 @@
 import process from 'node:process';
 import { Ledger } from './ledger.mjs';
 import { builtinChecks, verifyLedger } from './verify.mjs';
+import { nightChecks } from './crew/replay.mjs';
 import { sweep } from './chaos/sweep.mjs';
 import { renderMatrix, renderComparison } from './chaos/matrix.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -8,6 +9,7 @@ import { join, resolve } from 'node:path';
 
 const USAGE = [
   'usage: node src/cli.mjs verify <ledger.jsonl> [--repo <dir>] [--json]',
+  '       node src/cli.mjs verify <night-ledger.jsonl> --repo <target clone> --report <mutation.json> [--test-command "node --test"]',
   '       node src/cli.mjs chaos [scenarioPath] [--out <dir>] [--journal] [--only a,b,c]',
   '       node src/cli.mjs compare <off.json> <on.json> [--out <file>]',
 ].join('\n');
@@ -88,19 +90,27 @@ async function main() {
 
   let repoDir = process.cwd();
   let json = false;
+  let reportPath = null;
+  let testCommand = 'node --test';
   for (let i = 0; i < rest.length; i += 1) {
     if (rest[i] === '--repo') repoDir = rest[++i];
     else if (rest[i] === '--json') json = true;
+    else if (rest[i] === '--report') reportPath = rest[++i];
+    else if (rest[i] === '--test-command') testCommand = rest[++i];
     else throw new Error(`unknown option: ${rest[i]}`);
   }
 
   const ledger = new Ledger(ledgerPath);
-  const result = await verifyLedger(ledger.entries(), builtinChecks({ repoDir }));
+  const entries = ledger.entries();
+  const checks = builtinChecks({ repoDir });
+  if (reportPath) Object.assign(checks, nightChecks({ entries, repoDir, reportPath, testCommand: testCommand.split(' ') }));
+  const result = await verifyLedger(entries, checks);
   if (json) {
     console.log(JSON.stringify(result));
   } else {
     for (const row of result.results) console.log(`${row.seq}  ${row.status}  ${row.kind}  ${row.detail}`);
     const { verified, failed, unchecked } = result.summary;
+    if (!result.chain.ok) console.log(`chain BROKEN at ${result.chain.brokenAt}: ${result.chain.reason}`);
     console.log(`trust ${result.trust.toFixed(3)} (verified ${verified}, failed ${failed}, unchecked ${unchecked})`);
   }
   const failedAny = result.results.some((row) => row.status === 'failed');

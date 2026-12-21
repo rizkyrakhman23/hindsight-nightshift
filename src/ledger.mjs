@@ -4,12 +4,18 @@ import { createHash } from 'node:crypto';
 
 export const ZERO_HASH = '0'.repeat(64);
 
+// Locale-independent on purpose: the hash of an entry must be the same on every machine.
+function byCodeUnit(a, b) {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
 export function canonicalJson(value) {
   if (value === undefined || typeof value === 'bigint') return String(value);
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   if (value === null) return 'null';
   if (typeof value === 'object') {
-    const keys = Object.keys(value).sort();
+    const keys = Object.keys(value).sort(byCodeUnit);
     return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`;
   }
   return JSON.stringify(value);
