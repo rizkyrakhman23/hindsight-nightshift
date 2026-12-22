@@ -22,7 +22,10 @@ async function main() {
   if (command === 'report') {
     const [runDir, flag, projectKey] = argv;
     if (!runDir || (flag && flag !== '--sonar-project')) throw new Error(USAGE);
-    const gate = projectKey ? { status: (await createSonar().gate(projectKey)).status, at: new Date().toISOString() } : null;
+    // Only a known status reaches the report: the value comes from a remote API.
+    const known = ['OK', 'WARN', 'ERROR', 'NONE'];
+    const remote = projectKey ? (await createSonar().gate(projectKey)).status : null;
+    const gate = projectKey ? { status: known.find((status) => status === remote) ?? 'unknown', at: new Date().toISOString() } : null;
     console.log(writeReport({ runDir, gate }));
     return;
   }
