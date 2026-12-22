@@ -1,0 +1,395 @@
+{
+  "jobs": {
+    "index.js:60:16:BooleanLiteral:51": {
+      "status": "merged",
+      "reason": "killed in trial 3 before this run (rbush PR #2)",
+      "prNumber": 2,
+      "commitSha": "f649aa34788f213eb4a65add4c880740a6645d60"
+    },
+    "index.js:93:68:BooleanLiteral:90": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": "killed before this run (night1)",
+      "prNumber": 3,
+      "commitSha": "47552f254edb4b0c7b32d933cf82b4ac42f28258"
+    },
+    "index.js:224:66:ArithmeticOperator:195": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": "killed before this run (night1)",
+      "prNumber": 4,
+      "commitSha": "2e0f84486b44e235d7f2ab2648667a3a54cbffac"
+    },
+    "index.js:123:31:ArithmeticOperator:111": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 5,
+      "commitSha": "300e051751c945f0277764e4dc9ebb2758b3e9cc"
+    },
+    "index.js:246:37:ArithmeticOperator:213": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "replay: baseline failed"
+    },
+    "index.js:302:69:ArithmeticOperator:253": {
+      "status": "needs-person",
+      "attempt": 1,
+      "reason": "no test written (Tirion judged the mutant equivalent or gave up)"
+    },
+    "index.js:331:26:ArithmeticOperator:273": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 6,
+      "commitSha": "0c06bcc44f1f811f7957655bb0bc0a46074c5476"
+    },
+    "index.js:370:42:ArithmeticOperator:306": {
+      "status": "needs-person",
+      "attempt": 1,
+      "reason": "no test written (Tirion judged the mutant equivalent or gave up)"
+    },
+    "index.js:371:22:ArithmeticOperator:307": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 7,
+      "commitSha": "204aa0a488d0ae0c2097cd0bb1bec1775058b574"
+    },
+    "index.js:379:22:ArithmeticOperator:316": {
+      "status": "needs-person",
+      "attempt": 1,
+      "reason": "no test written (Tirion judged the mutant equivalent or gave up)"
+    },
+    "index.js:448:41:ArithmeticOperator:384": {
+      "status": "needs-person",
+      "attempt": 1,
+      "reason": "no test written (Tirion judged the mutant equivalent or gave up)"
+    },
+    "index.js:449:41:ArithmeticOperator:386": {
+      "status": "needs-person",
+      "attempt": 1,
+      "reason": "no test written (Tirion judged the mutant equivalent or gave up)"
+    },
+    "index.js:451:33:ArithmeticOperator:388": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 8,
+      "commitSha": "245ece5e508328a00464f97854d4bc1c6ca9d3a6"
+    },
+    "index.js:451:34:ArithmeticOperator:389": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 9,
+      "commitSha": "402967f62bc558aae7d651dc8f19db871851b852"
+    },
+    "index.js:451:54:ArithmeticOperator:390": {
+      "status": "needs-person",
+      "attempt": 1,
+      "reason": "no test written (Tirion judged the mutant equivalent or gave up)"
+    },
+    "index.js:452:33:ArithmeticOperator:392": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 10,
+      "commitSha": "0205a84a4e09f2b4d54e3746befc90f28b3615bf"
+    },
+    "index.js:452:34:ArithmeticOperator:393": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 11,
+      "commitSha": "f2aa421b04080d9615baed2539e3aa321a83f703"
+    },
+    "index.js:452:54:ArithmeticOperator:394": {
+      "status": "needs-person",
+      "attempt": 1,
+      "reason": "no test written (Tirion judged the mutant equivalent or gave up)"
+    },
+    "index.js:455:12:ArithmeticOperator:396": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 12,
+      "commitSha": "75b20b27f7231f1a76f705dcc13e1cbdc7127d4e"
+    },
+    "index.js:455:13:ArithmeticOperator:397": {
+      "status": "needs-person",
+      "attempt": 1,
+      "reason": "no test written (Tirion judged the mutant equivalent or gave up)"
+    },
+    "index.js:456:13:ArithmeticOperator:400": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 13,
+      "commitSha": "9185dc2b0a4b5bcb982a036684b271ce5b96debe"
+    },
+    "index.js:465:12:ArithmeticOperator:408": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 14,
+      "commitSha": "e6f7c99f2f62e508f2c3df7cf2aa358f5580061c"
+    },
+    "index.js:465:24:ArithmeticOperator:410": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "replay: baseline failed"
+    },
+    "index.js:466:24:ArithmeticOperator:412": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 15,
+      "commitSha": "e7f80c254bc1084d4f0ecd5bbd94493031fc9049"
+    },
+    "index.js:53:25:LogicalOperator:48": {
+      "status": "needs-person",
+      "attempt": 1,
+      "reason": "no test written (Tirion judged the mutant equivalent or gave up)"
+    },
+    "index.js:64:15:LogicalOperator:58": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 16,
+      "commitSha": "3192f52210c8c48a8f87c9d2263a1e6bdee4629c"
+    },
+    "index.js:66:13:EqualityOperator:61": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 17,
+      "commitSha": "82aa0d211b81d840eb2196eaf69629c308af4c3b"
+    },
+    "index.js:67:29:EqualityOperator:65": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 18,
+      "commitSha": "038e55f2adac0139af8b093c11828462b82b0251"
+    },
+    "index.js:85:17:EqualityOperator:84": {
+      "status": "needs-person",
+      "attempt": 1,
+      "reason": "no test written (Tirion judged the mutant equivalent or gave up)"
+    },
+    "index.js:213:28:EqualityOperator:178": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 19,
+      "commitSha": "d77210b3c1be3e7a6f0e6bb69019ca65a51c4957"
+    },
+    "index.js:219:29:EqualityOperator:187": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "tirion failed"
+    },
+    "index.js:243:29:EqualityOperator:210": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:249:21:EqualityOperator:216": {
+      "status": "merged",
+      "attempt": 2,
+      "reason": null,
+      "prNumber": 20,
+      "commitSha": "347dd57d3bda2a55f1f2584fdd33f144a07f4f51"
+    },
+    "index.js:249:21:EqualityOperator:217": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:251:31:EqualityOperator:221": {
+      "status": "needs-person",
+      "attempt": 1,
+      "reason": "no test written (Tirion judged the mutant equivalent or gave up)"
+    },
+    "index.js:251:31:EqualityOperator:222": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:254:28:EqualityOperator:225": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:256:25:EqualityOperator:229": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:256:25:EqualityOperator:230": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:326:25:EqualityOperator:268": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:326:25:EqualityOperator:269": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:334:17:EqualityOperator:276": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:334:17:EqualityOperator:277": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:338:27:EqualityOperator:281": {
+      "status": "needs-person",
+      "attempt": 1,
+      "reason": "no test written (Tirion judged the mutant equivalent or gave up)"
+    },
+    "index.js:338:27:EqualityOperator:282": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:340:24:EqualityOperator:285": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:342:21:EqualityOperator:289": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 21,
+      "commitSha": "305bb48d074adbac158605c93715ff3a691b28f8"
+    },
+    "index.js:342:21:EqualityOperator:290": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:361:32:MethodExpression:302": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:366:9:MethodExpression:305": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:373:25:EqualityOperator:309": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:373:25:EqualityOperator:310": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:376:13:AssignmentOperator:315": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:379:33:EqualityOperator:319": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:379:33:EqualityOperator:320": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:382:13:AssignmentOperator:324": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:390:29:EqualityOperator:327": {
+      "status": "merged",
+      "attempt": 1,
+      "reason": null,
+      "prNumber": 22,
+      "commitSha": "d541c90ead41ce4d67c1bd9f3ea8e808002a36a9"
+    },
+    "index.js:399:21:EqualityOperator:346": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:455:13:MethodExpression:398": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:455:40:MethodExpression:399": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:456:13:MethodExpression:401": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:456:40:MethodExpression:402": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:460:18:MethodExpression:404": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:461:18:MethodExpression:405": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:462:18:MethodExpression:406": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:463:18:MethodExpression:407": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:465:12:MethodExpression:409": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:466:12:MethodExpression:411": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:477:12:EqualityOperator:442": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    },
+    "index.js:479:12:EqualityOperator:448": {
+      "status": "rejected",
+      "attempt": 1,
+      "reason": "already killed on main"
+    }
+  }
+}

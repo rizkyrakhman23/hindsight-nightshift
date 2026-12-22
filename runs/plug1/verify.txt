@@ -1,0 +1,42 @@
+1  verified  night-start  baseline report matches, 151 survivors
+2  unchecked  kill-rejected  nothing was merged, nothing to replay
+3  verified  kill-merged  index.js:249:21:EqualityOperator:216: dies with PR #20, survives without it
+4  unchecked  kill-rejected  nothing was merged, nothing to replay
+5  unchecked  kill-needs-person  nothing was merged, nothing to replay
+6  unchecked  kill-rejected  nothing was merged, nothing to replay
+7  unchecked  kill-rejected  nothing was merged, nothing to replay
+8  unchecked  kill-rejected  nothing was merged, nothing to replay
+9  unchecked  kill-rejected  nothing was merged, nothing to replay
+10  unchecked  kill-rejected  nothing was merged, nothing to replay
+11  unchecked  kill-rejected  nothing was merged, nothing to replay
+12  unchecked  kill-rejected  nothing was merged, nothing to replay
+13  unchecked  kill-rejected  nothing was merged, nothing to replay
+14  unchecked  kill-needs-person  nothing was merged, nothing to replay
+15  unchecked  kill-rejected  nothing was merged, nothing to replay
+16  unchecked  kill-rejected  nothing was merged, nothing to replay
+17  verified  kill-merged  index.js:342:21:EqualityOperator:289: dies with PR #21, survives without it
+18  unchecked  kill-rejected  nothing was merged, nothing to replay
+19  unchecked  kill-rejected  nothing was merged, nothing to replay
+20  unchecked  kill-rejected  nothing was merged, nothing to replay
+21  unchecked  kill-rejected  nothing was merged, nothing to replay
+22  unchecked  kill-rejected  nothing was merged, nothing to replay
+23  unchecked  kill-rejected  nothing was merged, nothing to replay
+24  unchecked  kill-rejected  nothing was merged, nothing to replay
+25  unchecked  kill-rejected  nothing was merged, nothing to replay
+26  unchecked  kill-rejected  nothing was merged, nothing to replay
+27  verified  kill-merged  index.js:390:29:EqualityOperator:327: dies with PR #22, survives without it
+28  unchecked  kill-rejected  nothing was merged, nothing to replay
+29  unchecked  kill-rejected  nothing was merged, nothing to replay
+30  unchecked  kill-rejected  nothing was merged, nothing to replay
+31  unchecked  kill-rejected  nothing was merged, nothing to replay
+32  unchecked  kill-rejected  nothing was merged, nothing to replay
+33  unchecked  kill-rejected  nothing was merged, nothing to replay
+34  unchecked  kill-rejected  nothing was merged, nothing to replay
+35  unchecked  kill-rejected  nothing was merged, nothing to replay
+36  unchecked  kill-rejected  nothing was merged, nothing to replay
+37  unchecked  kill-rejected  nothing was merged, nothing to replay
+38  unchecked  kill-rejected  nothing was merged, nothing to replay
+39  unchecked  kill-rejected  nothing was merged, nothing to replay
+40  unchecked  kill-rejected  nothing was merged, nothing to replay
+41  unchecked  night-end  totals cover only the last process of the run (rejected differ)
+trust 0.098 (verified 4, failed 0, unchecked 37)

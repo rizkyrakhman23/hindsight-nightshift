@@ -1,0 +1,13 @@
+{
+  "killedAt": "2026-12-22T03:29:36.058Z",
+  "killedPid": "13780",
+  "job": "index-js-249-21-equalityoperator-216",
+  "stepsDoneBeforeKill": [
+    "prepare",
+    "fix"
+  ],
+  "fixStepReused": true,
+  "tirionProcessesStartedAfterKill": 0,
+  "verdict": "merged",
+  "pullRequest": 20
+}
