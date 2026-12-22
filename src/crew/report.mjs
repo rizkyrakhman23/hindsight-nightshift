@@ -14,7 +14,7 @@ function readJson(file) {
 }
 
 const clock = (iso) => (iso ? iso.slice(11, 16) + ' UTC' : '?');
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
 // Replay verdict for one merged entry: "new" (caught nothing before), "duplicate" (an earlier test already caught it),
 // "failed" (any other replay failure) or null (not replayed).
@@ -55,10 +55,10 @@ export function buildReport({ runDir, gate = null }) {
   if (score) L.push(`- Mutation score on main: ${score.before}% before, ${score.after}% after (Stryker ${score.stryker}, commit ${score.commit.slice(0, 7)}).`);
   if (crewDeaths.length === 0 && proxyDeaths.length === 0) L.push('- Nothing crashed.');
   for (const line of crewDeaths) L.push(`- The crew died (${line.slice(1, 25)}); the supervisor restarted it and ${plural(resumes.length, 'job')} resumed.`);
-  for (const line of proxyDeaths) L.push(`- ${clock(line.slice(1, 25))}: the model proxy stopped and restarted itself; the job in progress carried on.`);
+  for (const line of proxyDeaths) L.push(`- ${clock(line.slice(1, 25))}: the model proxy stopped and was restarted automatically.`);
   if (gate) L.push(`- SonarQube quality gate on the target's main: ${gate.status} (checked ${clock(gate.at)}).`);
   L.push(`- **Needs you:** ${plural(needs.length, 'mutant')} Tirion wrote no test for (possibly undetectable), ${rejected.length} rejected.`);
-  L.push(`- Ledger: ${plural(entries.length, 'entry')}, hash chain ${chain.ok ? 'intact' : `BROKEN at entry ${chain.brokenAt}`}.`, '');
+  L.push(`- Ledger: ${plural(entries.length, 'entry', 'entries')}, hash chain ${chain.ok ? 'intact' : `BROKEN at entry ${chain.brokenAt}`}.`, '');
 
   L.push('## Merged', '', '| PR | Mutant | Replay |', '|---|---|---|');
   const label = { new: 'new kill', duplicate: 'already caught by an earlier test', failed: 'replay failed', null: 'not replayed' };

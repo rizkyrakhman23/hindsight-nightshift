@@ -27,7 +27,7 @@ test('report without a replay says the merges are not checked yet', () => {
     assert.match(text, /2 new tests merged\. Not replayed yet/);
     assert.match(text, /Nothing crashed/);
     assert.match(text, /\*\*Needs you:\*\* 1 mutant Tirion wrote no test for.*1 rejected/);
-    assert.match(text, /hash chain intact/);
+    assert.match(text, /Ledger: 6 entries, hash chain intact/);
     assert.match(text, /\| #4 \| `a` \| not replayed \|/);
     assert.match(text, /`c`: replay: baseline failed/);
     assert.match(text, /1,500 input and 15 output tokens across 2 jobs/);
@@ -52,7 +52,7 @@ test('report uses the replay, the score, crashes and the gate', () => {
     assert.match(text, /1 catch a change no test caught before, 1 only repeat a test merged earlier/);
     assert.match(text, /67\.74% before, 70\.1% after \(Stryker 10\.2\.0, commit abcdef1\)/);
     assert.match(text, /The crew died \(2026-12-22T01:30:00.000Z\)/);
-    assert.match(text, /02:15 UTC: the model proxy stopped and restarted itself/);
+    assert.match(text, /02:15 UTC: the model proxy stopped and was restarted automatically/);
     assert.match(text, /quality gate on the target's main: OK \(checked 07:00 UTC\)/);
     assert.match(text, /\| #5 \| `b` \| already caught by an earlier test \|/);
     assert.doesNotMatch(text, /Nothing crashed/);
