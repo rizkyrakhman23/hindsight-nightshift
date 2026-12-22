@@ -2,6 +2,8 @@ import process from 'node:process';
 import { Ledger } from './ledger.mjs';
 import { builtinChecks, verifyLedger } from './verify.mjs';
 import { nightChecks } from './crew/replay.mjs';
+import { writeReport } from './crew/report.mjs';
+import { createSonar } from './crew/sonar.mjs';
 import { sweep } from './chaos/sweep.mjs';
 import { renderMatrix, renderComparison } from './chaos/matrix.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -11,11 +13,22 @@ const USAGE = [
   'usage: node src/cli.mjs verify <ledger.jsonl> [--repo <dir>] [--json]',
   '       node src/cli.mjs verify <night-ledger.jsonl> --repo <target clone> --report <mutation.json> [--test-command "node --test"]',
   '       node src/cli.mjs chaos [scenarioPath] [--out <dir>] [--journal] [--only a,b,c]',
+  '       node src/cli.mjs report <runDir> [--sonar-project <key>]   (reads replay.json and score.json in runDir when present)',
   '       node src/cli.mjs compare <off.json> <on.json> [--out <file>]',
 ].join('\n');
 
 async function main() {
   const [, , command, ...argv] = process.argv;
+  if (command === 'report') {
+    const [runDir, flag, projectKey] = argv;
+    if (!runDir || (flag && flag !== '--sonar-project')) throw new Error(USAGE);
+    // Only a known status reaches the report: the value comes from a remote API.
+    const known = ['OK', 'WARN', 'ERROR', 'NONE'];
+    const remote = projectKey ? (await createSonar().gate(projectKey)).status : null;
+    const gate = projectKey ? { status: known.find((status) => status === remote) ?? 'unknown', at: new Date().toISOString() } : null;
+    console.log(writeReport({ runDir, gate }));
+    return;
+  }
   if (command === 'chaos') {
     // Options parse in any order: one positional scenario path plus flags.
     let scenarioPath = null;

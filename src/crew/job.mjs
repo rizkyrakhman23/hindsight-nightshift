@@ -61,7 +61,7 @@ function skipped(prior, name) {
   return missing ? { ok: false, reason: "skipped" } : null;
 }
 
-export async function prepareStep(deps, ctx) {
+export async function prepareStep(deps, ctx, job) {
   await deps.git.pruneWorktrees();
   try {
     await deps.git.removeWorktree(ctx.worktreeDir);
@@ -78,7 +78,20 @@ export async function prepareStep(deps, ctx) {
   if (!res || res.code !== 0) {
     return { ok: false, reason: "worktree failed" };
   }
+  // An earlier test may already catch this change (often one written the same night for a neighbouring mutant).
+  if (job && deps.mutation?.alreadyKilled && (await alreadyKilledOrUnknown(deps, ctx, job))) {
+    return { ok: false, reason: "already killed on main" };
+  }
   return { ok: true };
+}
+
+// A failed pre-check (for example a span that no longer matches) must not cost the job: the replay decides later.
+async function alreadyKilledOrUnknown(deps, ctx, job) {
+  try {
+    return await deps.mutation.alreadyKilled({ repoDir: ctx.worktreeDir, file: job.file, job, testCommand: ctx.testCommand });
+  } catch {
+    return false;
+  }
 }
 
 export async function fixStep(deps, ctx, job, prior) {
