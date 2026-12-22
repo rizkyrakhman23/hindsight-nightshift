@@ -1,0 +1,1 @@
+{"prepare":{"ok":false,"reason":"already killed on main"},"fix":{"ok":false,"reason":"skipped"},"check":{"ok":false,"reason":"skipped"},"publish":{"ok":false,"reason":"skipped"},"gate":{"ok":false,"reason":"skipped"},"decide":{"ok":false,"verdict":"rejected","reason":"already killed on main"}}

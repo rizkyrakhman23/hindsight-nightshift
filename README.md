@@ -55,7 +55,15 @@ and `verify` exits with an error.
 
 Omega checkpoints the workflow after every step, and each finished step's result is saved. After a kill, the supervisor starts the
 crew again and it carries on with the interrupted job: a finished Tirion run is not repeated and an open pull request is reused.
-Automated tests cover this with stand-ins for Tirion and GitHub. The live kill test has not been run yet.
+Automated tests cover this with stand-ins for Tirion and GitHub.
+
+**Live test, 22 Dec 2026** ([logs](runs/plug1), [result](runs/plug1/plug-result.json)): `scripts/plug-demo.mjs` watched a real
+36-minute run and waited until Tirion had finished writing a test (15 model steps). At 03:29:36 UTC it killed the crew's whole
+process tree with `taskkill /F /T`, no warning. Six seconds later the supervisor started the crew again. The job resumed at the
+check step: the saved fix was reused, no new Tirion process started, and the test went on to rbush PR #20, passed the quality gate
+and was merged. The run then finished two more merges (PR #21, #22). `verify` replays all three: each mutant dies with its PR and
+survives without it ([verify.txt](runs/plug1/verify.txt)). The run used a new NVIDIA key for the same model; the old key's free
+quota had run out (HTTP 429).
 
 We also measured what Omega does when it is killed at awkward moments. `node src/cli.mjs chaos` runs a small order workflow
 (check stock, charge card, book courier), kills it at 16 different points, resumes it, and counts the side effects:
@@ -136,5 +144,6 @@ and `qwen/qwen4-35b-a3b` on NVIDIA's free tier as Tirion's model.
   replays the claims.
 - Cleaning up a Tirion process left behind by a killed crew works on Windows only.
 - Tirion wrote no test for 10 of the 28 night-2 mutants. Some of these are likely undetectable; the rest are a model limit.
-- The live pull-the-plug run is still to be recorded.
+- The live pull-the-plug test killed the crew once, after a finished fix step. Kills at the other steps are covered by the
+  automated tests and the chaos sweep, not by a live run.
 - Built and run on one Windows 10 laptop against one target repository.

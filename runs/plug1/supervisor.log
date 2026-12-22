@@ -1,0 +1,7 @@
+[2026-12-22T03:24:40.092Z] start child restarts=0 remainingHours=0.600
+[2026-12-22T03:24:40.117Z] child pid=13780
+[2026-12-22T03:29:36.080Z] child exited code=1
+[2026-12-22T03:29:42.466Z] start child restarts=1 remainingHours=0.516
+[2026-12-22T03:29:42.482Z] child pid=8948
+[2026-12-22T04:00:56.718Z] child exited code=0
+[2026-12-22T04:00:56.720Z] child finished normally

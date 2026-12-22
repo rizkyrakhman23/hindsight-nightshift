@@ -5,3 +5,4 @@ runs/**/*.tmp
 .tirion-tmp/
 
 runs/*/worktrees/
+media/
