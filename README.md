@@ -47,6 +47,7 @@ node src/cli.mjs verify runs/night1/ledger.jsonl --repo ../rbush \
 trust 0.600 (verified 3, failed 0, unchecked 2)
 ```
 
+That is night 1, which replays in about 15 seconds. Night 2 takes about a minute: `runs/night2/ledger.jsonl`, same options.
 Rejected jobs count as unchecked, so they lower the trust number instead of disappearing. Editing any entry breaks the chain,
 and `verify` exits with an error.
 
@@ -68,7 +69,29 @@ The journal trades repeated effects for a stop: if a tool was started and its re
 That is right for charging a card and wrong for a crew with nobody awake to answer. So the night crew leaves the journal off and
 makes its own steps safe to repeat. Full tables: [`runs/chaos-orders`](runs/chaos-orders).
 
-## Results so far
+## Results
+
+**Night 2, the full run** ([morning report](runs/night2/morning-report.md), [logs](runs/night2)): 6 h 32 min on its own, started
+by Windows Task Scheduler at 19:40 local time and stopped by its deadline.
+
+| | |
+|---|---|
+| Mutants worked on | 28 |
+| Tests merged | 15 ([rbush #5 to #19](https://github.com/rizkyrakhman23/rbush/pulls?q=is%3Apr+is%3Amerged)) |
+| Proven by replay | 11 catch a change no test caught before. 4 only repeat a test merged earlier that night |
+| Rejected | 3 (2 tests failed on the real code, 1 Tirion error) |
+| Needs a person | 10 (Tirion wrote no test; some of these changes may be impossible to detect) |
+| Mutation score of rbush | **69.02% before, 89.96% after**: 145 surviving changes down to 47 |
+| Crashes | Crew 0. The model proxy died once and was restarted automatically |
+| Quality gate | OK on rbush main after every merge |
+
+The score is from Stryker 10.2.0 runs on the commits before and after the night ([`score.json`](runs/night2/score.json)). One test
+often catches several neighbouring changes, which is why 15 tests removed 98 survivors.
+
+The replay found a real weakness: the crew still trusted the baseline report after its own merges, so it spent four jobs on
+changes an earlier test had already caught. The crew now asks the current tests first and skips such a job before Tirion runs.
+
+**Earlier runs:**
 
 | Run | Length | Outcome |
 |---|---|---|
@@ -78,7 +101,7 @@ makes its own steps safe to repeat. Full tables: [`runs/chaos-orders`](runs/chao
 
 Night 1 also threw away a good test: Tirion had committed it itself, and the crew read the clean tree as "no change". That is
 fixed. The stop came around the time we switched accounts in the desktop app that had launched the crew. We have not proven that was
-the cause, but an overnight crew should not depend on an open app, so it now runs from Windows Task Scheduler. The full-length run will be added here when it is done.
+the cause, but an overnight crew should not depend on an open app, so it now runs from Windows Task Scheduler.
 
 ## Run it
 
@@ -112,4 +135,6 @@ and `qwen/qwen4-35b-a3b` on NVIDIA's free tier as Tirion's model.
 - A saved ledger proves its own entries were not edited. It cannot prove that nobody rebuilt the whole file, which is why `verify`
   replays the claims.
 - Cleaning up a Tirion process left behind by a killed crew works on Windows only.
+- Tirion wrote no test for 10 of the 28 night-2 mutants. Some of these are likely undetectable; the rest are a model limit.
+- The live pull-the-plug run is still to be recorded.
 - Built and run on one Windows 10 laptop against one target repository.

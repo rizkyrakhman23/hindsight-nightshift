@@ -1,0 +1,5 @@
+[2026-12-21T12:40:03.730Z] proxy pid=14628
+[2026-12-21T12:40:05.151Z] crew start hours=6.5
+[2026-12-21T16:34:55.914Z] proxy exited code=1, restarting
+[2026-12-21T16:35:00.956Z] proxy pid=7908
+[2026-12-21T19:12:43.397Z] crew exited code=0

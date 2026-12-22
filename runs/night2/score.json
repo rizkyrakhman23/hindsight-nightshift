@@ -1,0 +1,18 @@
+{
+  "before": 69.02,
+  "after": 89.96,
+  "stryker": "10.2.0",
+  "commitBefore": "a93314a37f0b492120c5cb6eb4f16a71e38e6a16",
+  "commit": "1e8220099c4f8337410f3edeade570b2142cda77",
+  "countsBefore": {
+    "Killed": 303,
+    "Survived": 145,
+    "Timeout": 20
+  },
+  "countsAfter": {
+    "Killed": 401,
+    "Survived": 47,
+    "Timeout": 20
+  },
+  "config": "runs/rbush/stryker.conf.json"
+}
