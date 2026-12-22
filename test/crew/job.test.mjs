@@ -246,3 +246,20 @@ test("a passing lint lets the job continue to merge", async () => {
   assert.equal(out.verdict, "merged");
   assert.equal(calls.merge.length, 1);
 });
+
+test("a mutant the current tests already catch is rejected before Tirion runs", async () => {
+  let tirionRuns = 0;
+  const { deps, calls } = makeDeps({ tirion: { run: async () => { tirionRuns++; return { ok: true }; } }, mutation: { alreadyKilled: async ({ repoDir }) => repoDir === ".wt" } });
+  const out = await runJobSteps(deps, CTX, JOB);
+  assert.equal(out.verdict, "rejected");
+  assert.equal(out.reason, "already killed on main");
+  assert.equal(tirionRuns, 0);
+  assert.equal(calls.push.length, 0);
+});
+
+test("a mutant that still survives goes on to Tirion", async () => {
+  const { deps, calls } = makeDeps({ mutation: { alreadyKilled: async () => false } });
+  const out = await runJobSteps(deps, CTX, JOB);
+  assert.equal(out.verdict, "merged");
+  assert.equal(calls.merge.length, 1);
+});

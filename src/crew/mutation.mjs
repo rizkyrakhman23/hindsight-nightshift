@@ -222,8 +222,14 @@ export async function verifyKill({ repoDir, file, job, testCommand, runs = 3, ru
 
 export async function runStryker({ repoDir, configFile = 'stryker.conf.json', run } = {}) {
   const runCommand = run ?? defaultRun;
-  const result = await safeRun(runCommand, 'npx', ['stryker', 'run', '--config', configFile], { cwd: repoDir, timeoutMs: STRYKER_TIMEOUT_MS });
+  const result = await safeRun(runCommand, 'npx', ['stryker', 'run', configFile], { cwd: repoDir, timeoutMs: STRYKER_TIMEOUT_MS });
   const reportPath = path.join(repoDir, 'mutation.json');
   const present = existsSync(reportPath);
   return { ok: result.code === 0 && present, reportPath: present ? reportPath : null };
+}
+
+// True when the tests on the current branch already catch the mutant, so no new test is needed.
+export async function alreadyKilled({ repoDir, file, job, testCommand, run }) {
+  const result = await verifyKill({ repoDir, file, job, testCommand, runs: 1, run });
+  return result.ok === true;
 }

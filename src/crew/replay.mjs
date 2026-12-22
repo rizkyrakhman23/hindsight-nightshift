@@ -22,7 +22,8 @@ export function nightChecks({ entries, repoDir, reportPath, testCommand, baseBra
     const parent = mkdtempSync(join(tmpdir(), 'hindsight-replay-'));
     const dir = join(parent, 'checkout');
     const link = join(dir, 'node_modules');
-    const added = git(['worktree', 'add', '--detach', dir, ref]);
+    // Byte-for-byte checkout: the mutant spans in the report use the line endings stored in the repository.
+    const added = git(['-c', 'core.autocrlf=false', 'worktree', 'add', '--detach', dir, ref]);
     if (added.code !== 0) throw new Error(`cannot check out ${ref}: ${added.stderr.trim()}`);
     try {
       const modules = join(repo, 'node_modules');
@@ -41,7 +42,8 @@ export function nightChecks({ entries, repoDir, reportPath, testCommand, baseBra
     if (!job) return failed(`${evidence.key} is not a survivor in the baseline report`);
     git(['fetch', 'origin', baseBranch, `refs/pull/${evidence.prNumber}/head`]);
     if (git(['cat-file', '-t', evidence.commitSha]).stdout.trim() !== 'commit') return failed(`commit ${evidence.commitSha} not found`);
-    const landed = git(['log', main, '--fixed-strings', `--grep=${evidence.key} (#${evidence.prNumber})`, '--format=%H']).stdout.trim();
+    // A squash merge keeps the pull request number but may take its subject from the agent's own commit message.
+    const landed = git(['log', main, '--format=%s']).stdout.split('\n').some((subject) => subject.endsWith(`(#${evidence.prNumber})`));
     if (!landed) return failed(`PR #${evidence.prNumber} is not on ${main}`);
     const before = git(['merge-base', evidence.commitSha, main]).stdout.trim();
     const replay = (dir) => kill({ repoDir: dir, file: job.file, job, testCommand, runs: 1 });

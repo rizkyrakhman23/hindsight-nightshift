@@ -1,5 +1,6 @@
-// Morning report: built only from the evidence the run left behind (ledger, savings, logs). It never adds claims
-// of its own, and it lists failures and "needs a person" items as prominently as the wins.
+// Morning report: built only from the evidence the run left behind (ledger, savings, logs) plus, when present, the
+// replay result of `verify` and a Stryker score measured after the run. It never adds claims of its own, and it puts
+// failures and "needs you" items next to the wins.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Ledger, verifyChain } from '../ledger.mjs';
@@ -8,10 +9,28 @@ function readLines(file) {
   return existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter((l) => l.trim() !== '') : [];
 }
 
-export function buildReport({ runDir, scoreBefore = null, scoreAfter = null }) {
-  const ledger = new Ledger(join(runDir, 'ledger.jsonl'));
-  const entries = ledger.entries();
+function readJson(file) {
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+}
+
+const clock = (iso) => (iso ? iso.slice(11, 16) + ' UTC' : '?');
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// Replay verdict for one merged entry: "new" (caught nothing before), "duplicate" (an earlier test already caught it),
+// "failed" (any other replay failure) or null (not replayed).
+function replayVerdict(row) {
+  if (!row) return null;
+  if (row.status === 'verified') return 'new';
+  if (/already died before/.test(row.detail ?? '')) return 'duplicate';
+  return 'failed';
+}
+
+export function buildReport({ runDir, gate = null }) {
+  const entries = new Ledger(join(runDir, 'ledger.jsonl')).entries();
   const chain = verifyChain(entries);
+  const replay = readJson(join(runDir, 'replay.json'));
+  const score = readJson(join(runDir, 'score.json'));
+  const bySeq = new Map((replay?.results ?? []).map((row) => [row.seq, row]));
   const start = entries.find((e) => e.kind === 'night-start');
   const end = entries.findLast((e) => e.kind === 'night-end');
   const merged = entries.filter((e) => e.kind === 'kill-merged');
@@ -20,37 +39,43 @@ export function buildReport({ runDir, scoreBefore = null, scoreAfter = null }) {
   const savings = readLines(join(runDir, 'savings.jsonl')).map((l) => JSON.parse(l));
   const tokensIn = savings.reduce((n, s) => n + (s.inputTokens ?? 0), 0);
   const tokensOut = savings.reduce((n, s) => n + (s.outputTokens ?? 0), 0);
-  const supervisor = readLines(join(runDir, 'supervisor.log'));
-  const restarts = supervisor.filter((l) => /child exited code=(?!0$)/.test(l));
+  const crewDeaths = readLines(join(runDir, 'supervisor.log')).filter((l) => /child exited code=(?!0$)/.test(l));
+  const proxyDeaths = readLines(join(runDir, 'task.log')).filter((l) => l.includes('proxy exited'));
   const resumes = readLines(join(runDir, 'night.log')).filter((l) => l.includes(' resume '));
   const first = entries[0]?.at ?? null;
   const last = entries.at(-1)?.at ?? null;
-  const hours = first && last ? ((Date.parse(last) - Date.parse(first)) / 3600000).toFixed(2) : 'n/a';
-  const L = [];
-  L.push('# Morning report', '');
-  L.push(`Run window in the ledger: ${first ?? 'n/a'} to ${last ?? 'n/a'} (${hours} h). Ledger entries: ${entries.length}. Chain: ${chain.ok ? 'intact' : `BROKEN at seq ${chain.brokenAt} (${chain.reason})`}.`, '');
-  L.push('## Outcome', '');
-  L.push(`- Mutants killed and merged: ${merged.length}`);
-  L.push(`- Rejected (guard, replay, Tirion or gate failure): ${rejected.length}`);
-  L.push(`- Needs a person (likely equivalent mutants, gate timeouts, exhausted attempts): ${needs.length}`);
-  if (scoreBefore !== null && scoreAfter !== null) L.push(`- Mutation score: ${scoreBefore}% before, ${scoreAfter}% after (measured by a Stryker run, not by this report)`);
-  else L.push('- Mutation score: not measured in this report; run Stryker on main to get the after-number.');
-  L.push('', '## Cost', '', `- Tirion tokens across ${savings.length} jobs: ${tokensIn} in, ${tokensOut} out.`, '');
-  L.push('## Resilience', '', `- Process deaths the supervisor recovered from: ${restarts.length}`);
-  for (const r of restarts) L.push(`  - ${r.trim()}`);
-  L.push(`- Jobs resumed after a restart: ${resumes.length}`, '');
-  const section = (title, list) => {
+  const hours = first && last ? ((Date.parse(last) - Date.parse(first)) / 3600000).toFixed(1) : 'n/a';
+  const verdicts = merged.map((e) => replayVerdict(bySeq.get(e.seq)));
+  const count = (v) => verdicts.filter((x) => x === v).length;
+
+  const L = ['# Morning report', '', 'Good morning. Here is what happened while you were asleep:', ''];
+  L.push(`- ${plural(entries.length - 2, 'surviving mutant')} worked on in ${hours} h (${clock(first)} to ${clock(last)}), out of ${start?.evidence?.survivors ?? '?'} in the baseline.`);
+  if (replay) L.push(`- ${plural(merged.length, 'new test')} merged. Replayed this morning: ${count('new')} catch a change no test caught before, ${count('duplicate')} only repeat a test merged earlier the same night${count('failed') ? `, ${count('failed')} failed the replay` : ''}.`);
+  else L.push(`- ${plural(merged.length, 'new test')} merged. Not replayed yet: run \`verify\` (below) before trusting them.`);
+  if (score) L.push(`- Mutation score on main: ${score.before}% before, ${score.after}% after (Stryker ${score.stryker}, commit ${score.commit.slice(0, 7)}).`);
+  if (crewDeaths.length === 0 && proxyDeaths.length === 0) L.push('- Nothing crashed.');
+  for (const line of crewDeaths) L.push(`- The crew died (${line.slice(1, 25)}); the supervisor restarted it and ${plural(resumes.length, 'job')} resumed.`);
+  for (const line of proxyDeaths) L.push(`- ${clock(line.slice(1, 25))}: the model proxy stopped and restarted itself; the job in progress carried on.`);
+  if (gate) L.push(`- SonarQube quality gate on the target's main: ${gate.status} (checked ${clock(gate.at)}).`);
+  L.push(`- **Needs you:** ${plural(needs.length, 'mutant')} Tirion wrote no test for (possibly undetectable), ${rejected.length} rejected.`);
+  L.push(`- Ledger: ${plural(entries.length, 'entry')}, hash chain ${chain.ok ? 'intact' : `BROKEN at entry ${chain.brokenAt}`}.`, '');
+
+  L.push('## Merged', '', '| PR | Mutant | Replay |', '|---|---|---|');
+  const label = { new: 'new kill', duplicate: 'already caught by an earlier test', failed: 'replay failed', null: 'not replayed' };
+  merged.forEach((e, i) => L.push(`| #${e.evidence.prNumber} | \`${e.evidence.key}\` | ${label[verdicts[i]]} |`));
+  L.push('');
+  const list = (title, rows, note) => {
     L.push(`## ${title}`, '');
-    if (list.length === 0) L.push('None.');
-    for (const e of list) L.push(`- ${e.evidence?.key ?? e.seq}: ${e.claim}${e.evidence?.prNumber ? ` (PR #${e.evidence.prNumber})` : ''}`);
+    if (note) L.push(note, '');
+    if (rows.length === 0) L.push('None.');
+    for (const e of rows) L.push(`- \`${e.evidence?.key ?? e.seq}\`: ${e.claim}`);
     L.push('');
   };
-  section('Merged', merged);
-  section('Rejected, with reasons', rejected);
-  section('Needs a person', needs);
-  L.push('## How to check this', '', '`node src/cli.mjs verify <runDir>/ledger.jsonl --repo <target clone>` replays the recorded evidence.', '');
-  if (start) L.push(`Started with ${start.evidence?.survivors ?? '?'} surviving mutants.`, '');
-  if (end) L.push(`Run ended with: ${JSON.stringify(end.evidence)}`, '');
+  list('Needs you', needs, 'Tirion wrote no test. Some of these changes may be impossible to detect; a person should decide.');
+  list('Rejected', rejected);
+  L.push('## Cost', '', `Tirion used ${tokensIn.toLocaleString('en-US')} input and ${tokensOut.toLocaleString('en-US')} output tokens across ${plural(savings.length, 'job')}.`, '');
+  L.push('## Check it yourself', '', '```sh', `node src/cli.mjs verify ${runDir.replaceAll('\\', '/')}/ledger.jsonl --repo <clone of the target> --report <baseline mutation.json> --test-command "<target test command>"`, '```', '');
+  if (end) L.push(`Run ended because: ${end.evidence?.stoppedBecause ?? 'unknown'}.`, '');
   return L.join('\n');
 }
 

@@ -36,7 +36,7 @@ before(() => {
     commits[number] = commit('test', content);
     git('update-ref', `refs/pull/${number}/head`, 'HEAD');
     git('checkout', '-q', 'main');
-    if (land) commit(`test: kill mutant ${KEY} (#${number})`, content);
+    if (land) commit(number === 1 ? `test: check the age boundary (#${number})` : `test: kill mutant ${KEY} (#${number})`, content);
   };
   pull(2, testFile([30, true], [5, false], [40, true]), true);
   pull(1, testFile([30, true], [5, false], [18, true]), true);

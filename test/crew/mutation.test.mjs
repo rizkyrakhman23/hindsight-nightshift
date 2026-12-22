@@ -289,12 +289,12 @@ test('runStryker runs npx stryker run and finds the report', async () => {
     assert.equal(result.ok, true);
     assert.equal(result.reportPath, path.join(repoDir, 'mutation.json'));
     assert.equal(calls[0].command, 'npx');
-    assert.deepEqual(calls[0].args, ['stryker', 'run', '--config', 'stryker.conf.json']);
+    assert.deepEqual(calls[0].args, ['stryker', 'run', 'stryker.conf.json']);
     assert.equal(calls[0].options.cwd, repoDir);
     assert.equal(calls[0].options.timeoutMs, 1800000);
 
     const custom = await runStryker({ repoDir, configFile: 'custom.json', run });
-    assert.deepEqual(calls[1].args, ['stryker', 'run', '--config', 'custom.json']);
+    assert.deepEqual(calls[1].args, ['stryker', 'run', 'custom.json']);
     assert.equal(custom.ok, true);
   } finally {
     rmSync(repoDir, { recursive: true, force: true });
@@ -372,5 +372,25 @@ test('verifyKill sees the mutant survive when no test checks 18', async () => {
     assert.equal(readFileSync(path.join(repoDir, 'lib.js'), 'utf8'), LIB_SOURCE);
   } finally {
     rmSync(repoDir, { recursive: true, force: true });
+  }
+});
+
+test('alreadyKilled is true only when the current tests fail on the mutant', async () => {
+  const { alreadyKilled } = await import('../../src/crew/mutation.mjs');
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'already-'));
+  try {
+    writeFileSync(join(dir, 'lib.js'), 'module.exports = (a) => a >= 18;\n');
+    const job = { file: 'lib.js', line: 1, column: 27, endLine: 1, endColumn: 29, original: '>=', replacement: '>' };
+    const check = (testBody) => {
+      writeFileSync(join(dir, 'check.js'), `const f = require('./lib.js'); process.exit(${testBody} ? 0 : 1);\n`);
+      return alreadyKilled({ repoDir: dir, file: 'lib.js', job, testCommand: [process.execPath, 'check.js'] });
+    };
+    assert.equal(await check('f(18) === true'), true);
+    assert.equal(await check('f(30) === true'), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
