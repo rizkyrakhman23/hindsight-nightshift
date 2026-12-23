@@ -65,6 +65,23 @@ and was merged. The run then finished two more merges (PR #21, #22). `verify` re
 survives without it ([verify.txt](runs/plug1/verify.txt)). The run used a new NVIDIA key for the same model; the old key's free
 quota had run out (HTTP 429).
 
+**Run the pull-the-plug test yourself (no keys, Node 20+; checked on Windows 10 and on Linux in CI).** The live test needs Windows, Tirion, a model key, `gh` and
+SonarQube, so it cannot be repeated on another machine as it is. This one can:
+
+```bash
+npm ci
+node src/offline/plug.mjs
+```
+
+> **Stand-in mode, not the live run.** Tirion, GitHub and SonarQube are replaced by local stand-ins
+> ([`src/offline/standins.mjs`](src/offline/standins.mjs)) that write every call to `world.jsonl`. The crew's job steps, the Omega
+> workflow and checkpoints, and the supervisor are the same code the night run used.
+
+It starts the real supervisor, which runs the offline crew on one mutant. As soon as the fix step is saved, it kills the crew with
+SIGKILL while the check step is running. The supervisor starts the crew again, and the script counts from the files: the stand-in
+Tirion ran once, one pull request was opened and merged, and the saved fix was reused. It prints PASS or FAIL, exits 0 or 1, and
+writes `plug-result.json` to a new temp folder. The same check runs in CI (`test/offline/plug.test.mjs`).
+
 We also measured what Omega does when it is killed at awkward moments. `node src/cli.mjs chaos` runs a small order workflow
 (check stock, charge card, book courier), kills it at 16 different points, resumes it, and counts the side effects:
 
@@ -146,4 +163,6 @@ and `qwen/qwen4-35b-a3b` on NVIDIA's free tier as Tirion's model.
 - Tirion wrote no test for 10 of the 28 night-2 mutants. Some of these are likely undetectable; the rest are a model limit.
 - The live pull-the-plug test killed the crew once, after a finished fix step. Kills at the other steps are covered by the
   automated tests and the chaos sweep, not by a live run.
+- The keyless pull-the-plug test (`src/offline/plug.mjs`) uses stand-ins for Tirion, GitHub and SonarQube, so it shows the
+  resume behaviour, not a real merge. It has run on Windows 10 and on Ubuntu (CI); macOS is untested.
 - Built and run on one Windows 10 laptop against one target repository.
